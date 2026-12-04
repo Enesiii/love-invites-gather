@@ -23,6 +23,7 @@ export type Database = {
           templates: string[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category: string
           features?: string[]
@@ -49,6 +50,7 @@ export type Database = {
           path: string
           show_in_gallery: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -99,6 +101,7 @@ export type Database = {
           theme: string
           venue: string
         }
+        ComputedFields: never
         Insert: {
           activated_at?: string | null
           address?: string | null
@@ -165,6 +168,7 @@ export type Database = {
           style: string
           wedding_date: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           contact_email?: string | null
@@ -203,6 +207,7 @@ export type Database = {
           old_status: string | null
           order_id: string
         }
+        ComputedFields: never
         Insert: {
           actor: string
           created_at?: string
@@ -254,6 +259,7 @@ export type Database = {
           payment_email_status: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           access_token?: string
           amount: number
@@ -320,6 +326,7 @@ export type Database = {
           updated_at: string
           whatsapp_number: string
         }
+        ComputedFields: never
         Insert: {
           bank_name?: string
           beneficiary?: string
@@ -355,6 +362,7 @@ export type Database = {
           rsvp_id: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           auth: string
           created_at?: string
@@ -402,6 +410,7 @@ export type Database = {
           status: string
           subscription_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
@@ -442,6 +451,7 @@ export type Database = {
           id: boolean
           push_enabled: boolean
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           push_enabled?: boolean
@@ -465,6 +475,7 @@ export type Database = {
           note: string | null
           push_status: string | null
         }
+        ComputedFields: never
         Insert: {
           approval?: string
           attending: boolean
@@ -509,7 +520,7 @@ export type Database = {
         Args: { p_notification_id: string }
         Returns: boolean
       }
-      next_order_number: { Args: never; Returns: string }
+      next_order_number: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       [_ in never]: never
