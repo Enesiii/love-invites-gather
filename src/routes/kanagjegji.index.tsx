@@ -11,7 +11,7 @@ import { useKanaText } from "@/lib/kanagjegji-i18n";
 import { KANAGJEGJI_THEMES } from "@/lib/themes";
 
 const TITLE = "Ftesa Kanagjegji — ftesa dixhitale luksoze në të kuqe dhe ar | Ftesa Jone";
-const DESC = "Krijoni ftesë dixhitale për natën e kanagjegjit: zarf që hapet, muzikë, RSVP online, Google Maps dhe foto nga mysafirët. Klasike €10, Premium me foto €15.";
+const DESC = "Krijoni ftesë dixhitale për natën e kanagjegjit: zarf që hapet, muzikë, RSVP online dhe Google Maps. Klasike €10, Premium me foto €15.";
 
 export const Route = createFileRoute("/kanagjegji/")({
   loader: async () => {
@@ -47,7 +47,9 @@ function KanaLanding() {
   // Shqip: përfshirjet e ndryshueshme nga administratori; gjuhët e tjera: përkthimet.
   const featuresFor = (p: "classic" | "premium", fallback: string[]) => {
     const row = pkgs?.find((r) => r.package === p);
-    return lang === "sq" && row?.features.length ? row.features : fallback;
+    return lang === "sq" && row?.features.length
+      ? row.features.filter((feature) => !/foto.*mysafir|video|galeri/i.test(feature))
+      : fallback;
   };
 
   return (

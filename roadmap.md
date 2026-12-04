@@ -9,3 +9,8 @@
 - [x] Stile: sistemi .syneti (blu mbretërore/bardhë/argjend) në styles.css
 - [x] Teste: src/test/syneti.test.ts (7 teste) + tsgo + build OK (41 teste gjithsej)
 - [x] Verifikim Playwright: rruga e plotë Syneti (krijo €10 → pagesë → konfirmim admin → zarf → RSVP → panel) desktop + mobile; të dhënat e testit u fshinë
+
+## Remove event photo/video sections
+- [x] Inspect frontend, backend, schema, storage and dependencies with read-only checks
+- [x] Remove guest upload page, dashboard event media, public gallery and translated promises; preserve invitation cover-photo editing
+- [x] Verify existing invitation and guest panel on desktop/mobile, legacy album redirect, four languages and 19 previews; 44 regression tests passed and stored-data counts unchanged (no new login, RSVP or payment submitted)

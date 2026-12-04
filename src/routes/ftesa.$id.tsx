@@ -1,4 +1,4 @@
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -10,7 +10,7 @@ import { InvitationCard } from "@/components/InvitationCard";
 import { ClosedInvitation } from "@/components/ClosedInvitation";
 import { RsvpConfirmation } from "@/components/RsvpConfirmation";
 import { InvitationMusic, InvitationOpening } from "@/components/InvitationOpening";
-import { Camera, Heart } from "lucide-react";
+import { Heart } from "lucide-react";
 import { getInvitation, submitRsvp } from "@/lib/invitations.functions";
 import { KanaMusic, KanaOpening } from "@/components/KanaOpening";
 import { SynetiMusic, SynetiOpening } from "@/components/SynetiOpening";
@@ -93,7 +93,7 @@ function InvitePage() {
     ? s.invite
     : kana
     ? k.invite
-    : { rsvpTitle: "A do të jeni me ne?", name: "Emri juaj", yes: "Do të vij", no: "Nuk mund të vij", count: "Sa persona (përfshirë ju)?", note: "Mesazh (opsional)", send: "Dërgo përgjigjen", sending: "Duke dërguar…", thanks: "Faleminderit! Përgjigjja juaj u ruajt — ju presim me shumë gëzim.", sorry: "Faleminderit që na njoftuat. Do të ndiejmë mungesën tuaj.", enterName: "Shkruani emrin tuaj.", chooseAttend: "Zgjidhni nëse do të vini.", memories: "Ndani kujtimet", memoriesDesc: "Bëtë një foto ose video të bukur? Dërgojani çiftit.", upload: "Ngarko foto ose video", footer: "Ftesa u krijua me dashuri nga Ftesa Jonë." };
+    : { rsvpTitle: "A do të jeni me ne?", name: "Emri juaj", yes: "Do të vij", no: "Nuk mund të vij", count: "Sa persona (përfshirë ju)?", note: "Mesazh (opsional)", send: "Dërgo përgjigjen", sending: "Duke dërguar…", thanks: "Faleminderit! Përgjigjja juaj u ruajt — ju presim me shumë gëzim.", sorry: "Faleminderit që na njoftuat. Do të ndiejmë mungesën tuaj.", enterName: "Shkruani emrin tuaj.", chooseAttend: "Zgjidhni nëse do të vini.", footer: "Ftesa u krijua me dashuri nga Ftesa Jonë." };
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -182,16 +182,6 @@ function InvitePage() {
               </Button>
             </form>
           )}
-        </section>
-        <section className="rsvp-section px-3 py-8 text-center text-card-foreground sm:px-6">
-          <Camera className="mx-auto mb-3 h-5 w-5 text-accent" strokeWidth={1} />
-          <h2 className="font-display text-3xl">{tx.memories}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {tx.memoriesDesc}
-          </p>
-          <Button asChild className="mt-4 min-h-11">
-            <Link to="/ftesa/$id/foto" params={{ id: inv.id }}>{tx.upload}</Link>
-          </Button>
         </section>
         <div className="invitation-support">
           <p>{tx.footer}</p>

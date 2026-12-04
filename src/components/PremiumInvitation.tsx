@@ -83,18 +83,6 @@ export function PremiumInvitation({ inv, showDirections }: { inv: InvitationView
           {inv.event_date ? <Countdown eventDate={inv.event_date} eventTime={inv.event_time} /> : null}
           {showDirections ? <MapsButton venue={inv.venue} address={inv.address} /> : null}
           {inv.message ? <p className="premium-message">“{inv.message}”</p> : null}
-          {inv.gallery && inv.gallery.length ? (
-            <section className="premium-gallery" aria-label="Galeria e çiftit">
-              <p className="premium-kicker">Momentet tona</p>
-              <div>
-                {inv.gallery.map((url, i) => (
-                  <a key={url} href={url} target="_blank" rel="noreferrer">
-                    <img src={url} alt={`Foto e çiftit ${i + 1}`} loading="lazy" decoding="async" />
-                  </a>
-                ))}
-              </div>
-            </section>
-          ) : null}
           <p className="premium-sign">Me dashuri & gëzim</p>
         </div>
       </article>

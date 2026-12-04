@@ -43,7 +43,9 @@ function SynetiLanding() {
   const price = row?.price ?? SYNETI_DEFAULT_PRICE;
   const active = (id: string) => !row || !row.templates.length || row.templates.includes(id);
   // Shqip: përfshirjet e ndryshueshme nga administratori; gjuhët e tjera: përkthimet.
-  const features = lang === "sq" && row?.features.length ? row.features : s.packages.features;
+  const features = lang === "sq" && row?.features.length
+    ? row.features.filter((feature) => !/foto.*mysafir|video|galeri/i.test(feature))
+    : s.packages.features;
 
   return (
     <div className="syneti syneti-page">

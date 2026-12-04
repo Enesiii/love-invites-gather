@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Ban,
   CalendarDays,
@@ -9,9 +9,7 @@ import {
   Download,
   ExternalLink,
   Heart,
-  ImagePlus,
   LayoutGrid,
-  Camera,
   MapPin,
   Pencil,
   Plus,
@@ -40,13 +38,10 @@ import {
 import { formatDate, formatDateTime } from "@/lib/format-date";
 import {
   deleteGuest,
-  deletePhoto,
   getManageData,
   setApproval,
   setExpectedGuests,
   setInvitationClosed,
-  setPhotoInGallery,
-  uploadPhoto,
 } from "@/lib/invitations.functions";
 import { GuestDialog } from "@/components/GuestDialog";
 import { EditEventDialog } from "@/components/EditEventDialog";
@@ -64,9 +59,9 @@ export const Route = createFileRoute("/menaxho/$token")({
   head: () => ({
     meta: [
       { title: "Paneli i ftesës — Ftesa Jonë" },
-      { name: "description", content: "Menaxhoni RSVP-të, mysafirët dhe fotot e dasmës." },
+      { name: "description", content: "Menaxhoni RSVP-të dhe mysafirët e ftesës." },
       { property: "og:title", content: "Paneli i ftesës" },
-      { property: "og:description", content: "RSVP-të, mysafirët dhe fotot në një vend." },
+      { property: "og:description", content: "RSVP-të dhe mysafirët në një vend." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "robots", content: "noindex" },
@@ -112,15 +107,6 @@ function Badge({ r }: { r: Row }) {
   );
 }
 
-function toBase64(file: File) {
-  return new Promise<string>((res, rej) => {
-    const r = new FileReader();
-    r.onload = () => res(String(r.result).split(",")[1] ?? "");
-    r.onerror = rej;
-    r.readAsDataURL(file);
-  });
-}
-
 function Manage() {
   const d = Route.useLoaderData();
   const router = useRouter();
@@ -128,14 +114,9 @@ function Manage() {
   const inv = d.invitation;
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
-  const [uploading, setUploading] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
   const remove = useServerFn(deleteGuest);
   const approve = useServerFn(setApproval);
-  const upload = useServerFn(uploadPhoto);
-  const removePhoto = useServerFn(deletePhoto);
-  const toggleGallery = useServerFn(setPhotoInGallery);
   const saveExpected = useServerFn(setExpectedGuests);
   const toggleClosed = useServerFn(setInvitationClosed);
   const isClosed = !!inv.closed_at;
@@ -144,7 +125,7 @@ function Manage() {
     if (
       next &&
       !window.confirm(
-        "Ta ndërpresim ftesën? Mysafirët nuk do të mund të përgjigjen apo të ngarkojnë foto. Mund ta riaktivizoni kur të doni.",
+        "Ta ndërpresim ftesën? Mysafirët nuk do të mund të përgjigjen. Mund ta riaktivizoni kur të doni.",
       )
     )
       return;
@@ -244,44 +225,6 @@ function Manage() {
       refresh();
     } catch {
       toast.error("Nuk u hoq. Provoni përsëri.");
-    }
-  };
-  const onFiles = async (files: FileList | null) => {
-    if (!files?.length) return;
-    setUploading(true);
-    let ok = 0;
-    for (const f of Array.from(files)) {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(f.type)) {
-        toast.error(`${f.name}: lejohen vetëm JPG, PNG ose WEBP.`);
-        continue;
-      }
-      if (f.size > 6 * 1024 * 1024) {
-        toast.error(`${f.name}: fotoja duhet të jetë nën 6 MB.`);
-        continue;
-      }
-      try {
-        await upload({
-          data: { token, type: f.type as "image/jpeg", base64: await toBase64(f) },
-        });
-        ok++;
-      } catch {
-        toast.error(`${f.name} nuk u ngarkua.`);
-      }
-    }
-    setUploading(false);
-    if (fileRef.current) fileRef.current.value = "";
-    if (ok) {
-      toast.success(ok === 1 ? "Fotoja u ngarkua." : `${ok} foto u ngarkuan.`);
-      refresh();
-    }
-  };
-  const onDeletePhoto = async (id: string) => {
-    if (!window.confirm("Ta fshijmë këtë foto?")) return;
-    try {
-      await removePhoto({ data: { token, id } });
-      refresh();
-    } catch {
-      toast.error("Fotoja nuk u fshi.");
     }
   };
   const share = async () => {
@@ -567,8 +510,8 @@ function Manage() {
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {isClosed
-                    ? "Linku i ftesës tregon se ftesa ka përfunduar. Mysafirët nuk mund të përgjigjen apo të ngarkojnë foto."
-                    : "Pas përfundimit të eventit, ndërprijeni linkun që mysafirët të mos dërgojnë më përgjigje apo foto."}
+                    ? "Linku i ftesës tregon se ftesa ka përfunduar. Mysafirët nuk mund të përgjigjen."
+                    : "Pas përfundimit të eventit, ndërprijeni linkun që mysafirët të mos dërgojnë më përgjigje."}
                 </p>
               </div>
               <Button
@@ -735,73 +678,6 @@ function Manage() {
                   initial={{ pos_x: inv.cover_pos_x, pos_y: inv.cover_pos_y, zoom: inv.cover_zoom }}
                 />
               ) : null}
-              <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
-                <h2 className="flex items-center gap-2 text-sm font-semibold">
-                  <Camera className="h-4 w-4" /> Foto & Video
-                </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Kujtimet e ngarkuara nga ngjarja, të ruajtura privatisht në panelin tuaj.
-                </p>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  multiple
-                  className="hidden"
-                  onChange={(e) => onFiles(e.target.files)}
-                />
-                <button
-                  disabled={uploading}
-                  onClick={() => fileRef.current?.click()}
-                  className="mt-4 flex w-full flex-col items-center gap-2 rounded-lg border border-dashed border-border py-6 text-xs text-muted-foreground hover:bg-muted disabled:opacity-60"
-                >
-                  <ImagePlus className="h-6 w-6" />
-                  {uploading ? "Duke ngarkuar…" : "Klikoni për të ngarkuar"}
-                </button>
-                {d.photos.length ? (
-                  <div className="mt-3 grid grid-cols-3 gap-2">
-                    {d.photos.map((p) => (
-                      <div key={p.id} className="group relative aspect-square">
-                        <a href={p.url} target="_blank" rel="noreferrer">
-                          {p.kind === "video" ? (
-                            <video src={p.url} muted playsInline preload="metadata" className="h-full w-full rounded-md object-cover" />
-                          ) : (
-                            <img
-                              src={p.url}
-                              alt="Foto nga dasma"
-                              loading="lazy"
-                              className="h-full w-full rounded-md object-cover"
-                            />
-                          )}
-                        </a>
-                        <button
-                          aria-label="Fshi foton"
-                          onClick={() => onDeletePhoto(p.id)}
-                          className="absolute right-1 top-1 rounded bg-background/90 p-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
-                        >
-                          <Trash2 className="h-3 w-3 text-destructive" />
-                        </button>
-                        {p.kind === "image" ? (
-                          <button
-                            aria-pressed={p.inGallery}
-                            onClick={async () => {
-                              try {
-                                await toggleGallery({ data: { token, id: p.id, show: !p.inGallery } });
-                                refresh();
-                              } catch {
-                                toast.error("Galeria nuk u përditësua.");
-                              }
-                            }}
-                            className={`absolute bottom-1 left-1 right-1 rounded px-1 py-0.5 text-[10px] ${p.inGallery ? "bg-primary text-primary-foreground" : "bg-background/90"}`}
-                          >
-                            {p.inGallery ? "Në ftesë ✓" : "Shfaq në ftesë"}
-                          </button>
-                        ) : null}
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </section>
               <section className="rounded-xl border border-border bg-card p-4 text-sm sm:p-5">
                 <h2 className="flex items-center gap-2 font-semibold">
                   <Share2 className="h-4 w-4" /> Linku i ftesës
