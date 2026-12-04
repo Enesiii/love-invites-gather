@@ -61,9 +61,9 @@ function InvitationDesign({ inv, showDirections }: { inv: InvitationView; showDi
           <div className="arch-content text-center text-card-foreground">
             <p className="arch-kicker">{tx.families}</p>
             <h2 className="arch-names text-primary">
-              {inv.partner_one || tx.name}
+              <span>{inv.partner_one || tx.name}</span>
               <span className="arch-amp">&</span>
-              {inv.partner_two || tx.name}
+              <span>{inv.partner_two || tx.name}</span>
             </h2>
             <p className="arch-kicker">{tx.celebrate}</p>
             <div className="arch-date">
@@ -75,7 +75,7 @@ function InvitationDesign({ inv, showDirections }: { inv: InvitationView; showDi
             <InvitationLocation venue={inv.venue} address={inv.address} />
             {inv.event_date ? <Countdown eventDate={inv.event_date} eventTime={inv.event_time} /> : null}
             {directions}
-            {inv.message ? <p className="font-display mx-auto mt-6 max-w-xs text-lg italic text-muted-foreground">“{inv.message}”</p> : null}
+            {inv.message ? <p className="arch-message font-display text-lg italic text-muted-foreground">“{inv.message}”</p> : null}
           </div>
         </div>
       </div>
