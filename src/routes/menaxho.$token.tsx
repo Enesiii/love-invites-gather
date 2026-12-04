@@ -1,3 +1,4 @@
+import { LANGUAGE_NAMES, invitationLanguage } from "@/lib/invitation-language";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import {
@@ -386,6 +387,7 @@ function Manage() {
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground">{title}</p>
+                <p className="mt-1 text-xs text-muted-foreground">Gjuha e ftesës: {LANGUAGE_NAMES[invitationLanguage(inv.language)]}</p>
                 <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs capitalize text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <CalendarDays className="h-3.5 w-3.5" />
@@ -695,7 +697,7 @@ function Manage() {
                   <Copy className="mr-1.5 h-4 w-4" /> Kopjo lidhjen
                 </Button>
               </section>
-              <InvitationQrPanel url={link} defaultNames={`${inv.partner_one} & ${inv.partner_two}`} />
+              <InvitationQrPanel language={inv.language} url={link} defaultNames={`${inv.partner_one} & ${inv.partner_two}`} />
             </aside>
           </div>
           <p className="text-center text-xs text-muted-foreground">

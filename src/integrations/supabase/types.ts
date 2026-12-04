@@ -90,6 +90,7 @@ export type Database = {
           event_time: string
           expected_guests: number | null
           id: string
+          language: string | null
           manage_token: string
           maps_url: string | null
           message: string | null
@@ -116,6 +117,7 @@ export type Database = {
           event_time?: string
           expected_guests?: number | null
           id?: string
+          language?: string | null
           manage_token?: string
           maps_url?: string | null
           message?: string | null
@@ -141,6 +143,7 @@ export type Database = {
           event_time?: string
           expected_guests?: number | null
           id?: string
+          language?: string | null
           manage_token?: string
           maps_url?: string | null
           message?: string | null

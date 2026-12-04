@@ -1,3 +1,5 @@
+import { useI18n } from "@/lib/i18n";
+import { LanguageSelector } from "@/components/LanguageSelector";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
@@ -35,19 +37,21 @@ export const Route = createFileRoute("/preview/$style")({
 });
 
 function StylePreview() {
+  const { lang, t } = useI18n();
   const style = Route.useLoaderData();
   const [opened, setOpened] = useState(false);
-  const inv = previewInvitation(style.id);
+  const inv = previewInvitation(style.id, lang);
   return (
     <div className={`theme-${style.id} bg-background text-foreground min-h-screen`}>
       <header className="preview-nav">
         <Button asChild variant="ghost">
           <Link to="/">
-            <ArrowLeft className="h-4 w-4" /> Koleksioni
+            <ArrowLeft className="h-4 w-4" /> {t.nav.collection}
           </Link>
         </Button>
         <span className="text-xs text-muted-foreground">Shembull ftese</span>
         <div className="flex items-center gap-2">
+          <LanguageSelector />
           <Button asChild variant="outline">
             <Link to="/krijo" search={{ theme: style.id }}>
               Përdor këtë stil <ArrowUpRight className="h-4 w-4" />

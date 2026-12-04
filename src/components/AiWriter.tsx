@@ -1,3 +1,5 @@
+import { useI18n } from "@/lib/i18n";
+import { invitationTexts } from "@/lib/invitation-text";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Sparkles } from "lucide-react";
@@ -16,6 +18,8 @@ export function AiWriter({
   details: { partner_one: string; partner_two: string; event_date: string; event_time: string; venue: string };
   onText: (text: string) => void;
 }) {
+  const { lang } = useI18n();
+  const tx = invitationTexts[lang].ai;
   const generate = useServerFn(generateInvitationText);
   const [tone, setTone] = useState<Tone>("classic");
   const [extra, setExtra] = useState("");
@@ -24,15 +28,15 @@ export function AiWriter({
 
   async function run() {
     if (!details.partner_one.trim() || !details.partner_two.trim()) {
-      setError("Shkruani së pari emrat e çiftit.");
+      setError(tx.names);
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const res = await generate({ data: { ...details, tone, details: extra } });
+      const res = await generate({ data: { ...details, language: lang, tone, details: extra } });
       onText(res.text);
-      toast.success("Teksti u krijua. Mund ta ndryshoni sipas dëshirës.");
+      toast.success(tx.success);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Teksti nuk u krijua.");
     } finally {
@@ -43,25 +47,25 @@ export function AiWriter({
   return (
     <div className="space-y-3 rounded-lg border border-border bg-card p-4">
       <p className="flex items-center gap-2 text-sm font-medium">
-        <Sparkles className="h-4 w-4 text-primary" /> Shkruaje me AI
+        <Sparkles className="h-4 w-4 text-primary" /> {tx.title}
       </p>
       <div className="flex flex-wrap gap-2">
         {(Object.keys(TONE_LABELS) as Tone[]).map((t) => (
           <Button key={t} type="button" size="sm" variant={tone === t ? "default" : "outline"} onClick={() => setTone(t)}>
-            {TONE_LABELS[t]}
+            {tx.tones[(Object.keys(TONE_LABELS) as Tone[]).indexOf(t)]}
           </Button>
         ))}
       </div>
       <Input
-        aria-label="Detaje për ju"
-        placeholder="P.sh. u njohëm në Prizren, duam të festojmë me familjen"
+        aria-label={tx.details}
+        placeholder={tx.placeholder}
         value={extra}
         maxLength={300}
         onChange={(e) => setExtra(e.target.value)}
       />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <Button type="button" variant="outline" onClick={run} disabled={busy}>
-        <Sparkles className="h-4 w-4" /> {busy ? "Duke shkruar…" : "Krijo tekstin"}
+        <Sparkles className="h-4 w-4" /> {busy ? tx.busy : tx.create}
       </Button>
     </div>
   );

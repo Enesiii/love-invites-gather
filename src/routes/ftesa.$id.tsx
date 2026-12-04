@@ -1,3 +1,6 @@
+import { InvitationLanguageProvider, useI18n } from "@/lib/i18n";
+import { invitationLanguage } from "@/lib/invitation-language";
+import { invitationTexts } from "@/lib/invitation-text";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -24,55 +27,30 @@ export const Route = createFileRoute("/ftesa/$id")({
     return inv;
   },
   head: ({ loaderData }) => {
-    if (loaderData?.category === "syneti") {
-      const title = `${loaderData.partner_one} — Ftesë Syneti`;
-      const desc = `Jeni të ftuar në festën e synetit të ${loaderData.partner_one}. Konfirmoni pjesëmarrjen tuaj.`;
-      return {
-        meta: [
-          { title },
-          { name: "description", content: desc },
-          { property: "og:title", content: title },
-          { property: "og:description", content: desc },
-          { property: "og:type", content: "website" },
-          { name: "twitter:card", content: "summary" },
-        ],
-      };
-    }
-    if (loaderData?.category === "kanagjegji") {
-      const title = `${loaderData.partner_one} — Ftesë Kanagjegji`;
-      const desc = `Jeni të ftuar në kanagjegjin e ${loaderData.partner_one}. Konfirmoni pjesëmarrjen tuaj.`;
-      return {
-        meta: [
-          { title },
-          { name: "description", content: desc },
-          { property: "og:title", content: title },
-          { property: "og:description", content: desc },
-          { property: "og:type", content: "website" },
-          { name: "twitter:card", content: "summary" },
-        ],
-      };
-    }
-    const title = loaderData
-      ? `${loaderData.partner_one} & ${loaderData.partner_two} — Ftesë dasme`
-      : "Ftesë dasme";
-    const desc = loaderData
-      ? `Jeni të ftuar në dasmën e ${loaderData.partner_one} dhe ${loaderData.partner_two}. Konfirmoni pjesëmarrjen tuaj.`
-      : "Konfirmoni pjesëmarrjen tuaj në dasmë.";
-    return {
-      meta: [
-        { title },
-        { name: "description", content: desc },
-        { property: "og:title", content: title },
-        { property: "og:description", content: desc },
-        { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary" },
-      ],
-    };
+    const tx = invitationTexts[invitationLanguage(loaderData?.language)];
+    const names = loaderData ? [loaderData.partner_one, loaderData.partner_two].filter(Boolean).join(" & ") : "Ftesa Jonë";
+    const title = `${names} — ${tx.invited} | Ftesa Jonë`;
+    const desc = `${tx.invited}. ${tx.rsvpTitle}`;
+    return { meta: [
+      { title },
+      { name: "description", content: desc },
+      { property: "og:title", content: title },
+      { property: "og:description", content: desc },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ] };
   },
   component: InvitePage,
 });
 
 function InvitePage() {
+  const inv = Route.useLoaderData();
+  return <InvitationLanguageProvider lang={invitationLanguage(inv.language)}><InviteContent /></InvitationLanguageProvider>;
+}
+
+function InviteContent() {
+  const { lang } = useI18n();
+  const guest = invitationTexts[lang];
   const inv = Route.useLoaderData();
   const submit = useServerFn(submitRsvp);
   const [name, setName] = useState("");
@@ -93,7 +71,7 @@ function InvitePage() {
     ? s.invite
     : kana
     ? k.invite
-    : { rsvpTitle: "A do të jeni me ne?", name: "Emri juaj", yes: "Do të vij", no: "Nuk mund të vij", count: "Sa persona (përfshirë ju)?", note: "Mesazh (opsional)", send: "Dërgo përgjigjen", sending: "Duke dërguar…", thanks: "Faleminderit! Përgjigjja juaj u ruajt — ju presim me shumë gëzim.", sorry: "Faleminderit që na njoftuat. Do të ndiejmë mungesën tuaj.", enterName: "Shkruani emrin tuaj.", chooseAttend: "Zgjidhni nëse do të vini.", footer: "Ftesa u krijua me dashuri nga Ftesa Jonë." };
+    : { ...guest, name: guest.guestName };
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -113,7 +91,7 @@ function InvitePage() {
       setDone(attending);
       if (attending && res.rsvpId) setRsvpId(res.rsvpId);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gabim gjatë ruajtjes.");
+      toast.error(guest.error);
     } finally {
       setBusy(false);
     }
@@ -124,7 +102,7 @@ function InvitePage() {
   }
 
   return (
-    <div className={syneti ? "syneti syneti-page syneti-guest guest-invitation" : kana ? "kana kana-page kana-guest guest-invitation" : `theme-${inv.theme} guest-invitation min-h-screen bg-background text-foreground`}>
+    <div lang={lang} className={syneti ? "syneti syneti-page syneti-guest guest-invitation" : kana ? "kana kana-page kana-guest guest-invitation" : `theme-${inv.theme} guest-invitation min-h-screen bg-background text-foreground`}>
       {!opened ? (syneti ? <SynetiOpening inv={inv} onOpen={() => setOpened(true)} /> : kana ? <KanaOpening inv={inv} onOpen={() => setOpened(true)} /> : <InvitationOpening inv={inv} onOpen={() => setOpened(true)} />) : (
       <main className="invitation-reveal mx-auto max-w-xl space-y-8 px-4 pb-14 pt-6 sm:px-6">
         <div className="flex justify-center">{syneti ? <SynetiMusic music={inv.music} /> : kana ? <KanaMusic music={inv.music} /> : <InvitationMusic />}</div>
@@ -162,7 +140,7 @@ function InvitePage() {
                     type="text"
                     inputMode="numeric"
                     pattern="[0-9]*"
-                    placeholder="Shkruani numrin"
+                    placeholder={tx.count}
                     value={countText}
                     onChange={(e) => {
                       const v = e.target.value.replace(/\D/g, "").slice(0, 2);

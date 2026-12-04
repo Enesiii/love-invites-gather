@@ -1,3 +1,5 @@
+import { useI18n } from "@/lib/i18n";
+import { invitationTexts } from "@/lib/invitation-text";
 import { useEffect, useState } from "react";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -12,7 +14,10 @@ function parts(ms: number) {
   };
 }
 
-export function Countdown({ eventDate, eventTime, label = "Deri në dasmën tonë", units = ["Ditë", "Orë", "Minuta", "Sekonda"] }: { eventDate: string; eventTime: string; label?: string; units?: [string, string, string, string] }) {
+export function Countdown({ eventDate, eventTime, label: customLabel, units: customUnits }: { eventDate: string; eventTime: string; label?: string; units?: [string, string, string, string] }) {
+  const { lang } = useI18n();
+  const label = customLabel ?? invitationTexts[lang].countdown;
+  const units = customUnits ?? invitationTexts[lang].units;
   const [left, setLeft] = useState<number | null>(null);
 
   useEffect(() => {

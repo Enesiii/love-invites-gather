@@ -270,7 +270,7 @@ export const getPaymentPreview = createServerFn({ method: "GET" })
     if (!order) return null;
     const { data: row } = await supabase
       .from("invitations")
-      .select("id, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, cover_path, cover_pos_x, cover_pos_y, cover_zoom")
+      .select("id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, cover_path, cover_pos_x, cover_pos_y, cover_zoom")
       .eq("id", order.invitation_id)
       .maybeSingle();
     if (!row) return null;

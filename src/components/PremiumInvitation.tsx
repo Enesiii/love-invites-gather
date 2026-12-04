@@ -1,12 +1,13 @@
+import { useI18n } from "@/lib/i18n";
+import { invitationTexts } from "@/lib/invitation-text";
+import { format } from "date-fns";
+import { enGB, sq, srLatn, tr } from "date-fns/locale";
 import { Camera, Heart } from "lucide-react";
 import { Countdown } from "@/components/Countdown";
 import { MapsButton } from "@/components/MapsButton";
 import { InvitationLocation } from "@/components/InvitationLocation";
 import type { InvitationView } from "@/components/InvitationCard";
 import botanical from "@/assets/wedding-botanical.png";
-
-const MONTHS = ["Janar", "Shkurt", "Mars", "Prill", "Maj", "Qershor", "Korrik", "Gusht", "Shtator", "Tetor", "Nëntor", "Dhjetor"];
-const DAYS = ["E diel", "E hënë", "E martë", "E mërkurë", "E enjte", "E premte", "E shtunë"];
 
 export function coverStyle(x = 50, y = 50, zoom = 100): React.CSSProperties {
   return {
@@ -17,12 +18,15 @@ export function coverStyle(x = 50, y = 50, zoom = 100): React.CSSProperties {
 }
 
 export function PremiumInvitation({ inv, showDirections }: { inv: InvitationView; showDirections: boolean }) {
+  const { lang } = useI18n();
+  const tx = invitationTexts[lang];
+  const locale = { sq, sr: srLatn, tr, en: enGB }[lang];
   const d = inv.event_date ? new Date(`${inv.event_date}T12:00:00`) : null;
   const names = (
     <h2 className="premium-names">
-      <span>{inv.partner_one || "Emri"}</span>
+      <span>{inv.partner_one || tx.name}</span>
       <em>&</em>
-      <span>{inv.partner_two || "Emri"}</span>
+      <span>{inv.partner_two || tx.name}</span>
     </h2>
   );
   const photo = inv.cover_url ? (
@@ -39,7 +43,7 @@ export function PremiumInvitation({ inv, showDirections }: { inv: InvitationView
   ) : inv.photoPlaceholder ? (
     <figure className="premium-photo premium-photo-empty">
       <Camera className="h-8 w-8" aria-hidden="true" />
-      <span>Fotoja juaj këtu</span>
+      <span>{tx.photo}</span>
     </figure>
   ) : null;
 
@@ -57,13 +61,13 @@ export function PremiumInvitation({ inv, showDirections }: { inv: InvitationView
             <>
               {photo}
               <div className="premium-overlay">
-                <p className="premium-kicker">Ne martohemi</p>
+                <p className="premium-kicker">{tx.marry}</p>
                 {names}
               </div>
             </>
           ) : (
             <>
-              <p className="premium-kicker">Ju ftojmë në dasmën tonë</p>
+              <p className="premium-kicker">{tx.heading}</p>
               {photo}
               {names}
             </>
@@ -74,16 +78,16 @@ export function PremiumInvitation({ inv, showDirections }: { inv: InvitationView
             <span /> <Heart className="h-4 w-4" /> <span />
           </div>
           <div className="premium-date">
-            <span>{d ? DAYS[d.getDay()] : "Dita"}</span>
+            <span>{d ? format(d, "EEEE", { locale }) : tx.day}</span>
             <strong>{d ? d.getDate() : "--"}</strong>
-            <span>{inv.event_time || "Ora"}</span>
+            <span>{inv.event_time || tx.time}</span>
           </div>
-          <p className="premium-month">{d ? `${MONTHS[d.getMonth()]} ${d.getFullYear()}` : "Muaji"}</p>
+          <p className="premium-month">{d ? format(d, "MMMM yyyy", { locale }) : tx.month}</p>
           <InvitationLocation venue={inv.venue} address={inv.address} />
           {inv.event_date ? <Countdown eventDate={inv.event_date} eventTime={inv.event_time} /> : null}
           {showDirections ? <MapsButton venue={inv.venue} address={inv.address} /> : null}
           {inv.message ? <p className="premium-message">“{inv.message}”</p> : null}
-          <p className="premium-sign">Me dashuri & gëzim</p>
+          <p className="premium-sign">{tx.love}</p>
         </div>
       </article>
     </div>

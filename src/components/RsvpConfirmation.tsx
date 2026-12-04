@@ -1,3 +1,5 @@
+import { useI18n } from "@/lib/i18n";
+import { invitationTexts } from "@/lib/invitation-text";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -10,6 +12,8 @@ import { VAPID_PUBLIC_KEY } from "@/lib/site-config";
 
 interface ConfirmationInvitation {
   id: string;
+  category?: string;
+  language?: string | null;
   partner_one: string;
   partner_two: string;
   event_date: string;
@@ -36,12 +40,16 @@ function urlBase64ToUint8Array(base64: string) {
 
 // Ekrani i konfirmimit pas RSVP: opsione kalendari + njoftime push (opsionale).
 export function RsvpConfirmation({ inv, rsvpId, onClose }: { inv: ConfirmationInvitation; rsvpId: string; onClose: () => void }) {
+  const { lang } = useI18n();
+  const tx = invitationTexts[lang].confirmation;
   const recordChoice = useServerFn(recordCalendarChoice);
   const saveSubscription = useServerFn(savePushSubscription);
   const decline = useServerFn(declinePush);
   const [pushState, setPushState] = useState<PushState>("idle");
 
   const event: WeddingEvent = {
+    language: lang,
+    category: inv.category ?? "wedding",
     partnerOne: inv.partner_one,
     partnerTwo: inv.partner_two,
     date: inv.event_date,
@@ -116,56 +124,56 @@ export function RsvpConfirmation({ inv, rsvpId, onClose }: { inv: ConfirmationIn
   return (
     <div className="mt-4 space-y-5 text-center">
       <div>
-        <h3 className="font-display text-2xl">Faleminderit për konfirmimin!</h3>
+        <h3 className="font-display text-2xl">{tx.title}</h3>
         <p className="mt-2 text-muted-foreground">
-          Jemi të lumtur që do të jeni pjesë e ditës sonë të veçantë.
+          {tx.desc}
         </p>
       </div>
 
       <div className="rounded-lg border border-border bg-background/60 p-4">
         <p className="text-sm text-muted-foreground">
-          Mos e harroni këtë ditë! Shtojeni dasmën në kalendarin tuaj dhe merrni kujtesa para eventit.
+          {tx.calendar}
         </p>
         <div className="mt-3 grid gap-2">
           <Button type="button" variant="outline" className="min-h-11" onClick={onGoogleCalendar}>
-            <Calendar className="h-4 w-4" /> Shto në Google Calendar
+            <Calendar className="h-4 w-4" /> {tx.google}
           </Button>
           <Button type="button" variant="outline" className="min-h-11" onClick={onDownloadIcs}>
-            <Calendar className="h-4 w-4" /> Shto në Apple Calendar
+            <Calendar className="h-4 w-4" /> {tx.apple}
           </Button>
           <Button type="button" variant="outline" className="min-h-11" onClick={onDownloadIcs}>
-            <Download className="h-4 w-4" /> Shkarko për kalendar (.ics)
+            <Download className="h-4 w-4" /> {tx.ics}
           </Button>
         </div>
       </div>
 
       <div className="rounded-lg border border-border bg-background/60 p-4">
         <p className="text-sm text-muted-foreground">
-          Dëshironi njoftime direkt në telefon? Do t'ju kujtojmë 10 dhe 3 ditë para dasmës — vetëm me lejen tuaj.
+          {tx.push}
         </p>
         {pushState === "idle" || pushState === "busy" ? (
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             <Button type="button" className="min-h-11" disabled={pushState === "busy"} onClick={() => void onEnablePush()}>
-              <Bell className="h-4 w-4" /> {pushState === "busy" ? "Duke aktivizuar…" : "Aktivizo njoftimet"}
+              <Bell className="h-4 w-4" /> {pushState === "busy" ? tx.busy : tx.enable}
             </Button>
             <Button type="button" variant="ghost" className="min-h-11" onClick={() => void onDeclinePush()}>
-              Jo, faleminderit
+              {tx.decline}
             </Button>
           </div>
         ) : (
           <p className="mt-3 text-sm" role="status">
-            {pushState === "subscribed" && "Njoftimet u aktivizuan — do t'ju kujtojmë para dasmës. 🔔"}
-            {pushState === "declined" && "Në rregull — nuk do të merrni njoftime."}
-            {pushState === "unsupported" && "Shfletuesi juaj nuk mbështet njoftime push."}
-            {pushState === "open-in-new-tab" && "Hapeni ftesën në një skedë të veçantë për të aktivizuar njoftimet."}
-            {pushState === "denied" && "Leja për njoftime u refuzua. Mund ta ndryshoni te cilësimet e shfletuesit."}
-            {pushState === "error" && "Njoftimet nuk u aktivizuan. Provoni përsëri më vonë."}
+            {pushState === "subscribed" && tx.subscribed}
+            {pushState === "declined" && tx.declined}
+            {pushState === "unsupported" && tx.unsupported}
+            {pushState === "open-in-new-tab" && tx.newTab}
+            {pushState === "denied" && tx.denied}
+            {pushState === "error" && tx.error}
           </p>
         )}
       </div>
 
       <Button type="button" variant="ghost" size="sm" onClick={onClose}>
-        <X className="h-4 w-4" /> Mbyll
+        <X className="h-4 w-4" /> {tx.close}
       </Button>
     </div>
   );

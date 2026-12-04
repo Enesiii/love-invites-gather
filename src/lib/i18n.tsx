@@ -167,6 +167,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={{ lang, t: dictionaries[lang], setLang }}>{children}</Ctx.Provider>;
 }
 
+// A saved invitation scopes translations without changing the website preference.
+export function InvitationLanguageProvider({ lang, children }: { lang: Lang; children: ReactNode }) {
+  return <Ctx.Provider value={{ lang, t: dictionaries[lang], setLang: () => {} }}>{children}</Ctx.Provider>;
+}
+
 export function useI18n() {
   return useContext(Ctx);
 }

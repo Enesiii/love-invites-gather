@@ -1,7 +1,10 @@
-import { formatDate } from "@/lib/format-date";
+import { categoryInvitationDate } from "@/lib/category-invitation-date";
+import { invitationLanguage } from "@/lib/invitation-language";
+import { invitationTexts } from "@/lib/invitation-text";
 import { savedMapsHref } from "@/lib/invitation-location";
 
 export type PdfInvitation = {
+  language?: string | null;
   partner_one: string;
   partner_two: string;
   event_date: string;
@@ -92,6 +95,8 @@ function oklchToRgb([l, c, h]: Oklch): [number, number, number] {
 }
 
 export async function buildInvitationPdf(inv: PdfInvitation): Promise<Blob> {
+  const lang = invitationLanguage(inv.language);
+  const tx = invitationTexts[lang];
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const pal = (PALETTES[inv.theme] ?? PALETTES["rose"]) as Palette;
   const col = (c: Oklch) => {
@@ -156,11 +161,11 @@ export async function buildInvitationPdf(inv: PdfInvitation): Promise<Blob> {
   let y = H - 90;
   diamond(W / 2, y + 8, 5);
   y -= 30;
-  center("JU FTOJMË NË DASMËN TONË", y, 10, regular, muted);
+  center(tx.heading.toUpperCase(), y, 10, regular, muted);
   y -= 62;
 
-  const n1 = inv.partner_one || "Emri";
-  const n2 = inv.partner_two || "Emri";
+  const n1 = inv.partner_one || tx.name;
+  const n2 = inv.partner_two || tx.name;
   let size = 42;
   while (size > 24 && Math.max(...[n1, n2].map((n) => bold.widthOfTextAtSize(clean(n), size))) > W - 110) {
     size -= 2;
@@ -175,7 +180,7 @@ export async function buildInvitationPdf(inv: PdfInvitation): Promise<Blob> {
   divider(y);
   y -= 34;
 
-  const dateText = formatDate(inv.event_date);
+  const dateText = categoryInvitationDate(inv.event_date, lang);
   if (dateText) {
     center(dateText.charAt(0).toUpperCase() + dateText.slice(1), y, 15, regular, text);
     y -= 22;
@@ -205,7 +210,7 @@ export async function buildInvitationPdf(inv: PdfInvitation): Promise<Blob> {
     }
   }
 
-  center("Me dashuri & gëzim", 56, 12, italic, primary);
+  center(tx.love, 56, 12, italic, primary);
 
   const bytes = await doc.save();
   return new Blob([bytes as BlobPart], { type: "application/pdf" });

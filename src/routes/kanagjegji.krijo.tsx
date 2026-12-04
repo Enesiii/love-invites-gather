@@ -52,7 +52,7 @@ export const Route = createFileRoute("/kanagjegji/krijo")({
 function KanaCreate() {
   const search = Route.useSearch();
   const pkgs = Route.useLoaderData();
-  const { k } = useKanaText();
+  const { k, lang } = useKanaText();
   const navigate = useNavigate();
   const create = useServerFn(createKanagjegjiInvitation);
   const createOrder = useServerFn(createPaymentOrder);
@@ -67,7 +67,7 @@ function KanaCreate() {
     const list = kanaThemesFor(p);
     return row?.templates.length ? list.filter((t) => row.templates.includes(t)) : list;
   };
-  const [theme, setTheme] = useState<KanagjegjiThemeId>(search.template ?? activeThemes(initialPkg)[0] ?? kanaThemesFor(initialPkg)[0]!);
+  const [theme, setTheme] = useState<KanagjegjiThemeId>(search.template ?? activeThemes(initialPkg)[0] ?? (initialPkg === "premium" ? "k-burgundy" : "k-traditional"));
   const price = pkgs?.find((r) => r.package === pkg)?.price ?? KANAGJEGJI_DEFAULT_PRICES[pkg];
   const [f, setF] = useState({ bride: "", parents: "", event_date: "", event_time: "19:00", venue: "", address: "", maps_url: "", message: "", music: "henna" as KanagjegjiMusic });
   const [coverFile, setCoverFile] = useState<File | null>(null);
@@ -79,7 +79,7 @@ function KanaCreate() {
 
   function choosePkg(p: "classic" | "premium") {
     setPkg(p);
-    setTheme(activeThemes(p)[0] ?? kanaThemesFor(p)[0]!);
+    setTheme(activeThemes(p)[0] ?? (p === "premium" ? "k-burgundy" : "k-traditional"));
   }
   function onCoverFile(file: File) {
     const err = checkCoverFile(file);
@@ -103,7 +103,7 @@ function KanaCreate() {
     }
     setBusy(true);
     try {
-      const res = await create({ data: { ...f, theme } });
+      const res = await create({ data: { ...f, theme, language: lang } });
       if (pkg === "premium" && coverFile) {
         try {
           await sendCover({ data: { token: res.token, base64: await fileToBase64(coverFile), ...pos } });
@@ -124,6 +124,7 @@ function KanaCreate() {
   }
 
   const previewInv = {
+    language: lang,
     category: "kanagjegji",
     partner_one: f.bride,
     partner_two: "",

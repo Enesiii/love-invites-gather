@@ -1,7 +1,12 @@
 import { CalendarDays, Clock, Heart } from "lucide-react";
 import { InvitationLocation } from "@/components/InvitationLocation";
 import { Countdown } from "@/components/Countdown";
-import { formatDate } from "@/lib/format-date";
+import { categoryInvitationDate } from "@/lib/category-invitation-date";
+import { format } from "date-fns";
+import { enGB, sq, srLatn, tr } from "date-fns/locale";
+import { InvitationLanguageProvider, useI18n } from "@/lib/i18n";
+import { invitationLanguage } from "@/lib/invitation-language";
+import { invitationTexts } from "@/lib/invitation-text";
 import { MapsButton } from "@/components/MapsButton";
 import { PremiumInvitation } from "@/components/PremiumInvitation";
 import { isKanagjegjiTheme, isPremiumTheme, isSynetiTheme } from "@/lib/themes";
@@ -11,6 +16,7 @@ import botanical from "@/assets/wedding-botanical.png";
 import archFloral from "@/assets/arch-floral.webp";
 
 export type InvitationView = {
+  language?: string | null;
   category?: string | null;
   parents?: string | null;
   music?: string | null;
@@ -33,32 +39,39 @@ export type InvitationView = {
 };
 
 export function InvitationCard({ inv, showDirections = false }: { inv: InvitationView; showDirections?: boolean }) {
+  const { lang: siteLang } = useI18n();
+  const lang = inv.language === undefined ? siteLang : invitationLanguage(inv.language);
+  return <InvitationLanguageProvider lang={lang}><InvitationDesign inv={inv} showDirections={showDirections} /></InvitationLanguageProvider>;
+}
+
+function InvitationDesign({ inv, showDirections }: { inv: InvitationView; showDirections: boolean }) {
+  const { lang } = useI18n();
+  const tx = invitationTexts[lang];
+  const locale = { sq, sr: srLatn, tr, en: enGB }[lang];
   if (isKanagjegjiTheme(inv.theme)) return <KanagjegjiInvitation inv={inv} showDirections={showDirections} />;
   if (isSynetiTheme(inv.theme)) return <SynetiInvitation inv={inv} showDirections={showDirections} />;
   if (isPremiumTheme(inv.theme)) return <PremiumInvitation inv={inv} showDirections={showDirections} />;
   const directions = showDirections ? <MapsButton venue={inv.venue} address={inv.address} /> : null;
   if (inv.theme === "arch") {
     const d = inv.event_date ? new Date(`${inv.event_date}T12:00:00`) : null;
-    const months = ["Janar", "Shkurt", "Mars", "Prill", "Maj", "Qershor", "Korrik", "Gusht", "Shtator", "Tetor", "Nëntor", "Dhjetor"];
-    const days = ["E diel", "E hënë", "E martë", "E mërkurë", "E enjte", "E premte", "E shtunë"];
     return (
       <div className="theme-arch">
         <div className="arch-invitation">
           <img src={archFloral} alt="" width={768} height={1024} className="arch-frame" />
           <div className="arch-content text-center text-card-foreground">
-            <p className="arch-kicker">Së bashku me familjet tona</p>
+            <p className="arch-kicker">{tx.families}</p>
             <h2 className="arch-names text-primary">
-              {inv.partner_one || "Emri"}
+              {inv.partner_one || tx.name}
               <span className="arch-amp">&</span>
-              {inv.partner_two || "Emri"}
+              {inv.partner_two || tx.name}
             </h2>
-            <p className="arch-kicker">ju ftojnë të festoni dasmën</p>
+            <p className="arch-kicker">{tx.celebrate}</p>
             <div className="arch-date">
-              <span>{d ? days[d.getDay()] : "Dita"}</span>
+              <span>{d ? format(d, "EEEE", { locale }) : tx.day}</span>
               <strong>{d ? d.getDate() : "--"}</strong>
-              <span>{inv.event_time || "Ora"}</span>
+              <span>{inv.event_time || tx.time}</span>
             </div>
-            <p className="arch-month">{d ? `${months[d.getMonth()]} ${d.getFullYear()}` : "Muaji"}</p>
+            <p className="arch-month">{d ? format(d, "MMMM yyyy", { locale }) : tx.month}</p>
             <InvitationLocation venue={inv.venue} address={inv.address} />
             {inv.event_date ? <Countdown eventDate={inv.event_date} eventTime={inv.event_time} /> : null}
             {directions}
@@ -76,18 +89,18 @@ export function InvitationCard({ inv, showDirections = false }: { inv: Invitatio
         <div className="invitation-inner border border-accent px-5 py-16 text-center text-card-foreground sm:px-12">
           <Heart className="mx-auto mb-5 h-5 w-5 text-accent" strokeWidth={1} />
           <p className="text-xs text-muted-foreground">
-            Ju ftojmë në dasmën tonë
+            {tx.heading}
           </p>
           <h2 className="font-display invitation-couple mt-6 text-5xl font-medium leading-tight text-primary sm:text-6xl">
-            {inv.partner_one || "Emri"}
+            {inv.partner_one || tx.name}
             <span className="my-1 block text-3xl italic text-accent">&</span>
-            {inv.partner_two || "Emri"}
+            {inv.partner_two || tx.name}
           </h2>
           <div className="invitation-divider mx-auto my-8"><span>✦</span></div>
           <div className="space-y-2 text-sm">
             <p className="flex items-center justify-center gap-2 capitalize">
               <CalendarDays className="h-4 w-4 text-primary" />
-              {formatDate(inv.event_date) || "Data e dasmës"}
+              {categoryInvitationDate(inv.event_date, lang) || tx.date}
             </p>
             <p className="flex items-center justify-center gap-2">
               <Clock className="h-4 w-4 text-primary" />
@@ -102,7 +115,7 @@ export function InvitationCard({ inv, showDirections = false }: { inv: Invitatio
               “{inv.message}”
             </p>
           ) : null}
-          <p className="mt-10 text-xs text-muted-foreground">Me dashuri & gëzim</p>
+          <p className="mt-10 text-xs text-muted-foreground">{tx.love}</p>
         </div>
       </div>
     </div>

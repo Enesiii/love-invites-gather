@@ -51,7 +51,7 @@ export const Route = createFileRoute("/syneti/krijo")({
 function SynetiCreate() {
   const search = Route.useSearch();
   const pkgs = Route.useLoaderData();
-  const { s } = useSynetiText();
+  const { s, lang } = useSynetiText();
   const navigate = useNavigate();
   const create = useServerFn(createSynetiInvitation);
   const createOrder = useServerFn(createPaymentOrder);
@@ -93,7 +93,7 @@ function SynetiCreate() {
     }
     setBusy(true);
     try {
-      const res = await create({ data: { ...f, theme } });
+      const res = await create({ data: { ...f, theme, language: lang } });
       if (coverFile) {
         try {
           await sendCover({ data: { token: res.token, base64: await fileToBase64(coverFile), ...pos } });
@@ -114,6 +114,7 @@ function SynetiCreate() {
   }
 
   const previewInv = {
+    language: lang,
     category: "syneti",
     partner_one: f.boy,
     partner_two: "",

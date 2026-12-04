@@ -1,3 +1,5 @@
+import { invitationLanguage } from "@/lib/invitation-language";
+import { invitationTexts } from "@/lib/invitation-text";
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { Copy, Download, ExternalLink, QrCode } from "lucide-react";
@@ -5,7 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type Props = { url: string; defaultNames: string };
+type Props = { url: string; defaultNames: string; language?: string | null };
 
 // QR opsionet: korrigjim i lartë gabimesh + zonë e qetë 4 module (standardi).
 const QR_OPTS = { errorCorrectionLevel: "M" as const, margin: 4, color: { dark: "#000000", light: "#ffffff" } };
@@ -30,11 +32,12 @@ async function plainCanvas(url: string) {
   return c;
 }
 
-async function elegantCanvas(url: string, names: string) {
+async function elegantCanvas(url: string, names: string, scan: string) {
   const W = 1200, H = 1600;
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
-  const ctx = c.getContext("2d")!;
+  const ctx = c.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
   ctx.fillStyle = "#fbf7ef"; // ivory
   ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = "#b8945a"; // gold
@@ -54,11 +57,12 @@ async function elegantCanvas(url: string, names: string) {
   ctx.drawImage(qr, x, y, size, size);
   ctx.fillStyle = "#3a2f25";
   ctx.font = "48px Georgia, 'Times New Roman', serif";
-  ctx.fillText("Skanoni për të parë ftesën", W / 2, y + size + 130, W - 200);
+  ctx.fillText(scan, W / 2, y + size + 130, W - 200);
   return c;
 }
 
-export function InvitationQrPanel({ url, defaultNames }: Props) {
+export function InvitationQrPanel({ url, defaultNames, language }: Props) {
+  const tx = invitationTexts[invitationLanguage(language)].qr;
   const ref = useRef<HTMLCanvasElement>(null);
   const [names, setNames] = useState(defaultNames);
   const [elegant, setElegant] = useState(true);
@@ -69,14 +73,14 @@ export function InvitationQrPanel({ url, defaultNames }: Props) {
   }, [url, ready]);
 
   const onDownload = async () => {
-    const c = elegant ? await elegantCanvas(url, names) : await plainCanvas(url);
+    const c = elegant ? await elegantCanvas(url, names, tx.scan) : await plainCanvas(url);
     download(c, elegant ? "ftesa-qr-elegant.png" : "ftesa-qr.png");
   };
 
   return (
     <section className="rounded-xl border border-border bg-card p-4 text-sm sm:p-5">
       <h2 className="flex items-center gap-2 font-semibold">
-        <QrCode className="h-4 w-4" /> QR Kodi i Ftesës
+        <QrCode className="h-4 w-4" /> {tx.title}
       </h2>
       <div
         className={`mt-3 flex flex-col items-center rounded-lg p-4 ${
@@ -84,28 +88,28 @@ export function InvitationQrPanel({ url, defaultNames }: Props) {
         }`}
       >
         {elegant ? <p className="mb-2 font-serif text-lg italic">{names}</p> : null}
-        <canvas ref={ref} aria-label="QR kodi i ftesës" className="h-[180px] w-[180px] bg-background" />
-        {elegant ? <p className="mt-2 text-xs text-muted-foreground">Skanoni për të parë ftesën</p> : null}
+        <canvas ref={ref} aria-label={tx.title} className="h-[180px] w-[180px] bg-background" />
+        {elegant ? <p className="mt-2 text-xs text-muted-foreground">{tx.scan}</p> : null}
       </div>
       <div className="mt-3 grid grid-cols-2 gap-1 rounded-md bg-muted p-1 text-xs">
-        <button type="button" onClick={() => setElegant(true)} className={`rounded px-2 py-1.5 ${elegant ? "bg-card font-semibold shadow-sm" : ""}`}>Elegant</button>
-        <button type="button" onClick={() => setElegant(false)} className={`rounded px-2 py-1.5 ${!elegant ? "bg-card font-semibold shadow-sm" : ""}`}>Bardh e zi</button>
+        <button type="button" onClick={() => setElegant(true)} className={`rounded px-2 py-1.5 ${elegant ? "bg-card font-semibold shadow-sm" : ""}`}>{tx.elegant}</button>
+        <button type="button" onClick={() => setElegant(false)} className={`rounded px-2 py-1.5 ${!elegant ? "bg-card font-semibold shadow-sm" : ""}`}>{tx.plain}</button>
       </div>
       {elegant ? (
         <label className="mt-3 block text-xs text-muted-foreground">
-          Emrat e çiftit
+          {tx.names}
           <Input value={names} maxLength={60} onChange={(e) => setNames(e.target.value)} className="mt-1" />
         </label>
       ) : null}
       <div className="mt-3 grid gap-2">
         <Button size="sm" className="w-full" disabled={!ready} onClick={onDownload}>
-          <Download className="mr-1.5 h-4 w-4" /> Shkarko QR Kodin
+          <Download className="mr-1.5 h-4 w-4" /> {tx.download}
         </Button>
-        <Button size="sm" variant="outline" className="w-full" onClick={() => { navigator.clipboard.writeText(url); toast.success("Lidhja u kopjua."); }}>
-          <Copy className="mr-1.5 h-4 w-4" /> Kopjo Linkun
+        <Button size="sm" variant="outline" className="w-full" onClick={() => { navigator.clipboard.writeText(url); toast.success(tx.copied); }}>
+          <Copy className="mr-1.5 h-4 w-4" /> {tx.copy}
         </Button>
         <Button size="sm" variant="outline" className="w-full" onClick={() => window.open(url, "_blank", "noopener")}>
-          <ExternalLink className="mr-1.5 h-4 w-4" /> Shiko Ftesën
+          <ExternalLink className="mr-1.5 h-4 w-4" /> {tx.view}
         </Button>
       </div>
     </section>

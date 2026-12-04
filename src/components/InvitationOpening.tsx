@@ -1,9 +1,13 @@
+import { useI18n } from "@/lib/i18n";
+import { invitationTexts } from "@/lib/invitation-text";
 import { useEffect, useRef, useState } from "react";
 import { Heart, Pause, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { InvitationView } from "@/components/InvitationCard";
 
 export function InvitationOpening({ inv, onOpen }: { inv: InvitationView; onOpen: () => void }) {
+  const { lang } = useI18n();
+  const tx = invitationTexts[lang];
   const [opening, setOpening] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
@@ -17,16 +21,16 @@ export function InvitationOpening({ inv, onOpen }: { inv: InvitationView; onOpen
 
   return (
     <div className={`invitation-opening ${opening ? "is-opening" : ""}`}>
-      <p className="opening-dedication">Me dashuri, për ju</p>
+      <p className="opening-dedication">{tx.dedication}</p>
       <h1 className="font-display opening-names">{inv.partner_one} <span>&</span> {inv.partner_two}</h1>
       <div className="envelope" aria-hidden="true">
-        <div className="envelope-letter"><Heart className="mx-auto h-6 w-6" /><p className="font-display mt-4 text-3xl">Jeni të ftuar</p></div>
+        <div className="envelope-letter"><Heart className="mx-auto h-6 w-6" /><p className="font-display mt-4 text-3xl">{tx.invited}</p></div>
         <div className="envelope-pocket" />
         <div className="envelope-flap" />
         <div className="envelope-seal"><Heart className="h-6 w-6" /></div>
       </div>
       <Button size="lg" variant="outline" onClick={open} disabled={opening} className="opening-button">
-        <Heart className="h-4 w-4" /> {opening ? "Me shumë dashuri…" : "Hap ftesën"}
+        <Heart className="h-4 w-4" /> {opening ? tx.opening : tx.open}
       </Button>
     </div>
   );
@@ -44,7 +48,8 @@ const MELODIES: Record<MusicVariant, { notes: number[]; bass: number[]; step: nu
 };
 
 export function InvitationMusic({ variant = "waltz", labels }: { variant?: MusicVariant; labels?: { play: string; stop: string; failed: string } } = {}) {
-  const l = labels ?? { play: "Luaj muzikën", stop: "Ndalo muzikën", failed: "Muzika nuk u hap — provo sërish" };
+  const { lang } = useI18n();
+  const l = labels ?? invitationTexts[lang].music;
   const [playing, setPlaying] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const audio = useRef<AudioContext | null>(null);

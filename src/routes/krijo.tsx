@@ -1,3 +1,6 @@
+import { useI18n } from "@/lib/i18n";
+import { invitationTexts } from "@/lib/invitation-text";
+import { LanguageSelector } from "@/components/LanguageSelector";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -43,6 +46,9 @@ const classicThemes = CLASSIC_THEMES.map((id) => ({ id, label: THEME_LABELS[id] 
 const premiumThemes = PREMIUM_THEMES.map((id) => ({ id, label: THEME_LABELS[id] }));
 
 function Create() {
+  const { lang, t } = useI18n();
+  const tx = invitationTexts[lang];
+  const c = tx.creator;
   const { theme } = Route.useSearch();
   const navigate = useNavigate();
   const create = useServerFn(createInvitation);
@@ -87,12 +93,12 @@ function Create() {
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!f.partner_one.trim() || !f.partner_two.trim() || !f.event_date || !f.venue.trim()) {
-      toast.error("Plotësoni emrat, datën dhe vendin.");
+      toast.error(c.required);
       return;
     }
     setBusy(true);
     try {
-      const res = await create({ data: f });
+      const res = await create({ data: { ...f, language: lang } });
       if (isPremium && coverFile) {
         try {
           await sendCover({ data: { token: res.token, base64: await fileToBase64(coverFile), ...pos } });
@@ -125,39 +131,40 @@ function Create() {
         <Link to="/" className="font-display text-2xl text-primary">
           Ftesa Jonë
         </Link>
+        <LanguageSelector />
       </header>
       <main className="mx-auto grid max-w-6xl gap-12 px-6 pb-24 lg:grid-cols-2">
         <form onSubmit={onSubmit} className="space-y-5">
-          <h1 className="font-display text-4xl">Krijo ftesën</h1>
+          <h1 className="font-display text-4xl">{c.title}</h1>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="p1">Emri i parë</Label>
+              <Label htmlFor="p1">{c.first}</Label>
               <Input id="p1" value={f.partner_one} onChange={set("partner_one")} maxLength={60} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="p2">Emri i dytë</Label>
+              <Label htmlFor="p2">{c.second}</Label>
               <Input id="p2" value={f.partner_two} onChange={set("partner_two")} maxLength={60} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="d">Data</Label>
+              <Label htmlFor="d">{tx.date}</Label>
               <Input id="d" type="date" min={new Date().toISOString().slice(0, 10)} max="2100-12-31" value={f.event_date} onChange={set("event_date")} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="t">Ora</Label>
+              <Label htmlFor="t">{tx.time}</Label>
               <Input id="t" type="time" value={f.event_time} onChange={set("event_time")} />
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="v">Vendi</Label>
+            <Label htmlFor="v">{t.location.heading}</Label>
             <Input id="v" value={f.venue} onChange={set("venue")} maxLength={120} />
-            <p className="text-xs text-muted-foreground">Emri i sallës ose i vendit. Mund të ngjash edhe një link nga Google Maps — ftesa e shfaq si lokacion, jo si tekst me numra.</p>
+            <p className="text-xs text-muted-foreground">{c.venueHint}</p>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="a">Adresa (opsionale)</Label>
+            <Label htmlFor="a">{c.address}</Label>
             <Input id="a" value={f.address} onChange={set("address")} maxLength={200} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="m">Mesazh (opsional)</Label>
+            <Label htmlFor="m">{c.message}</Label>
             <Textarea id="m" value={f.message} onChange={set("message")} maxLength={500} rows={4} />
             <AiWriter
               details={{ partner_one: f.partner_one, partner_two: f.partner_two, event_date: f.event_date, event_time: f.event_time, venue: f.venue }}
@@ -165,7 +172,7 @@ function Create() {
             />
           </div>
           <div className="space-y-2">
-            <Label>Stili klasik</Label>
+            <Label>{c.classic}</Label>
             <div className="flex flex-wrap gap-2">
               {classicThemes.map((t) => (
                 <Button key={t.id} type="button" variant={f.theme === t.id ? "default" : "outline"} onClick={() => pickTheme(t.id)} aria-pressed={f.theme === t.id}>
@@ -176,7 +183,7 @@ function Create() {
           </div>
           <div className="space-y-2">
             <Label className="flex items-center gap-2">
-              <Crown className="h-4 w-4 text-primary" /> Koleksioni Premium · me foton tuaj · {PRICING.currency}{premiumPrice} për ftesë
+              <Crown className="h-4 w-4 text-primary" /> {c.premium} · {PRICING.currency}{premiumPrice}
             </Label>
             <div className="flex flex-wrap gap-2">
               {premiumThemes.map((t) => (
@@ -188,7 +195,7 @@ function Create() {
           </div>
           {isPremium ? (
             <div className="space-y-2 rounded-xl border border-border bg-card p-4">
-              <Label>Fotoja e çiftit</Label>
+              <Label>{c.cover}</Label>
               <CoverPhotoEditor
                 url={coverUrl}
                 pos={pos}
@@ -202,19 +209,19 @@ function Create() {
                 }}
               />
               <p className="text-xs text-muted-foreground">
-                Fotoja ruhet kur krijoni ftesën. Pas ruajtjes vazhdoni te faqja e pagesës ({PRICING.currency}{premiumPrice}) — ftesa aktivizohet pasi pagesa të konfirmohet.
+                {c.photoNote}
               </p>
             </div>
           ) : null}
           <Button type="submit" size="lg" disabled={busy}>
-            {busy ? (isPremium && coverFile ? "Duke ruajtur ftesën dhe foton…" : "Duke krijuar…") : isPremium ? "Ruaj ftesën dhe vazhdo" : "Krijo ftesën"}
+            {busy ? c.busy : c.submit}
           </Button>
         </form>
         <div className="lg:sticky lg:top-8 lg:self-start">
           <p className="mb-3 text-xs uppercase tracking-[0.3em] text-muted-foreground">
-            Pamje paraprake
+            {c.preview}
           </p>
-          <InvitationCard inv={{ ...f, cover_url: coverUrl, cover_pos_x: pos.pos_x, cover_pos_y: pos.pos_y, cover_zoom: pos.zoom, photoPlaceholder: true }} />
+          <InvitationCard inv={{ ...f, language: lang, cover_url: coverUrl, cover_pos_x: pos.pos_x, cover_pos_y: pos.pos_y, cover_zoom: pos.zoom, photoPlaceholder: true }} />
         </div>
       </main>
     </div>

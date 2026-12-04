@@ -1,9 +1,13 @@
+import { invitationLanguage } from "@/lib/invitation-language";
+import { invitationTexts } from "@/lib/invitation-text";
 // Ndërtimi i ngjarjeve të kalendarit për dasmë (Google Calendar + skedar .ics RFC 5545).
 // I sigurt për shfletues — pa sekrete, pa importime nga serveri.
 
 export const WEDDING_TIMEZONE = "Europe/Belgrade";
 
 export interface WeddingEvent {
+  language?: string | null;
+  category?: string;
   partnerOne: string;
   partnerTwo: string;
   /** YYYY-MM-DD */
@@ -44,7 +48,9 @@ function eventTimes(ev: WeddingEvent) {
 }
 
 function eventTitle(ev: WeddingEvent) {
-  return `Dasma e ${ev.partnerOne} & ${ev.partnerTwo}`;
+  const tx = invitationTexts[invitationLanguage(ev.language)].calendar;
+  const label = ev.category === "kanagjegji" ? tx.kana : ev.category === "syneti" ? tx.syneti : tx.wedding;
+  return `${label} ${ev.partnerOne}${ev.partnerTwo ? ` & ${ev.partnerTwo}` : ""}`;
 }
 
 function eventLocation(ev: WeddingEvent) {
@@ -52,10 +58,11 @@ function eventLocation(ev: WeddingEvent) {
 }
 
 function eventDescription(ev: WeddingEvent) {
+  const tx = invitationTexts[invitationLanguage(ev.language)].calendar;
   const lines = [
-    `Jeni të ftuar në dasmën e ${ev.partnerOne} & ${ev.partnerTwo}.`,
-    ev.mapsUrl ? `Vendndodhja në Google Maps: ${ev.mapsUrl}` : null,
-    `Ftesa juaj: ${ev.invitationUrl}`,
+    `${tx.invited} ${ev.partnerOne}${ev.partnerTwo ? ` & ${ev.partnerTwo}` : ""}.`,
+    ev.mapsUrl ? `${tx.maps}: ${ev.mapsUrl}` : null,
+    `${tx.link}: ${ev.invitationUrl}`,
   ];
   return lines.filter(Boolean).join("\n");
 }

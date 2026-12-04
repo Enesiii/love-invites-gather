@@ -1,3 +1,4 @@
+import { invitationReminder } from "@/lib/invitation-reminder";
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
@@ -39,7 +40,7 @@ export const Route = createFileRoute("/api/public/jobs/send-wedding-reminders")(
         for (const target of targets) {
           const { data: invitations } = await supabaseAdmin
             .from("invitations")
-            .select("id, partner_one, partner_two")
+            .select("id, language, category, partner_one, partner_two")
             .eq("event_date", target.date)
             .not("activated_at", "is", null)
             .is("closed_at", null);
@@ -79,11 +80,7 @@ export const Route = createFileRoute("/api/public/jobs/send-wedding-reminders")(
                 continue;
               }
 
-              const title = target.kind === "10d" ? "Dasma po afrohet! 💍" : "Edhe 3 ditë deri te dasma! ❤️";
-              const body =
-                target.kind === "10d"
-                  ? `Kanë mbetur edhe 10 ditë deri te dasma e ${inv.partner_one} & ${inv.partner_two}. Ju presim me kënaqësi!`
-                  : `Dasma e ${inv.partner_one} & ${inv.partner_two} po afrohet. Përgatituni për një ditë të veçantë!`;
+              const { title, body } = invitationReminder(inv, target.kind);
 
               const { sendWebPush } = await import("@/lib/web-push.server");
               const res = await sendWebPush(

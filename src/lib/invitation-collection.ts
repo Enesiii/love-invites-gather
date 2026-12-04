@@ -1,3 +1,4 @@
+import type { Lang } from "@/lib/i18n";
 import rose from "@/assets/gallery-rose.webp";
 import roseSmall from "@/assets/gallery-rose-small.webp";
 import sage from "@/assets/gallery-sage.webp";
@@ -88,7 +89,13 @@ export function findInvitationStyle(id: string) {
   return invitationCollection.find((item) => item.id === id);
 }
 
-export function previewInvitation(theme: string) {
+export function previewInvitation(theme: string, lang: Lang = "sq") {
+  const sample = {
+    sq: { venue: "Salla e dasmës", message: "Gëzimi ynë është më i plotë me ju pranë." },
+    sr: { venue: "Sala za venčanje", message: "Naša radost je potpunija uz vas." },
+    tr: { venue: "Düğün salonu", message: "Mutluluğumuz sizinle daha güzel." },
+    en: { venue: "Wedding venue", message: "Our joy is more complete with you by our side." },
+  }[lang];
   const item = findInvitationStyle(theme);
   return {
     cover_url: item && "premium" in item ? item.image : null,
@@ -96,9 +103,9 @@ export function previewInvitation(theme: string) {
     partner_two: "Besnik",
     event_date: "2027-06-19",
     event_time: "18:00",
-    venue: "Salla e dasmës",
+    venue: sample.venue,
     address: "Prishtinë, Kosovë",
-    message: "Gëzimi ynë është më i plotë me ju pranë.",
+    message: sample.message,
     theme,
   };
 }

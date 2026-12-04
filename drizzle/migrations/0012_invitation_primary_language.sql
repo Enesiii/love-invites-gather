@@ -1,0 +1,2 @@
+ALTER TABLE public.invitations ADD COLUMN language text CHECK (language IN ('sq', 'sr', 'tr', 'en'));
+COMMENT ON COLUMN public.invitations.language IS 'Primary invitation language; NULL on legacy invitations means Albanian. Website language changes never overwrite this value.';

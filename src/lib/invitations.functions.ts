@@ -1,3 +1,4 @@
+import { invitationLanguageSchema } from "@/lib/invitation-language";
 import { ALL_THEME_IDS, COVER_MAX_BYTES, THEME_IDS, isKanagjegjiTheme, isSynetiTheme, sniffImageType } from "@/lib/themes";
 import { KANAGJEGJI_UPLOAD_LIMITS, kanaPackageOf } from "@/lib/kanagjegji";
 import { savedMapsHref } from "@/lib/invitation-location";
@@ -5,6 +6,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
 const createSchema = z.object({
+  language: invitationLanguageSchema,
   partner_one: z.string().trim().min(1, "Shkruani emrin").max(60),
   partner_two: z.string().trim().min(1, "Shkruani emrin").max(60),
   event_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Zgjidhni datën").refine((d) => d >= new Date(Date.now() - 864e5).toISOString().slice(0, 10) && d.slice(0, 4) <= "2100", "Data e dasmës duhet të jetë në të ardhmen."),
@@ -44,7 +46,7 @@ export const getInvitation = createServerFn({ method: "GET" })
     const { data: row } = await supabaseAdmin
       .from("invitations")
       .select(
-        "id, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, closed_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom",
+        "id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, closed_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom",
       )
       .eq("id", data.id)
       // Ftesat e papaguara (activated_at NULL) nuk janë publikisht të arritshme.
@@ -118,7 +120,7 @@ export const getManageData = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: inv } = await supabaseAdmin
       .from("invitations")
-      .select("id, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, expected_guests, closed_at, activated_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom")
+      .select("id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, expected_guests, closed_at, activated_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom")
       .eq("manage_token", data.token)
       .maybeSingle();
     // Paneli i mysafirëve çkyçet vetëm pasi pagesa të konfirmohet.
@@ -277,7 +279,7 @@ export const setInvitationClosed = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-const updateSchema = createSchema.extend({
+const updateSchema = createSchema.omit({ language: true }).extend({
   token: z.string().uuid(),
   partner_two: z.string().trim().max(60).optional().default(""),
   theme: z.enum(ALL_THEME_IDS),

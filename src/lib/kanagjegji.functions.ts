@@ -1,3 +1,4 @@
+import { invitationLanguageSchema } from "@/lib/invitation-language";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { KANAGJEGJI_THEMES } from "@/lib/themes";
@@ -25,6 +26,7 @@ export const getKanaPackages = createServerFn({ method: "GET" }).handler(async (
 const today = () => new Date(Date.now() - 864e5).toISOString().slice(0, 10);
 
 const createSchema = z.object({
+  language: invitationLanguageSchema,
   bride: z.string().trim().min(1).max(60),
   parents: z.string().trim().max(120).optional().default(""),
   event_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((d) => d >= today() && d.slice(0, 4) <= "2100", "Data duhet të jetë në të ardhmen."),
@@ -50,6 +52,7 @@ export const createKanagjegjiInvitation = createServerFn({ method: "POST" })
     const { data: row, error } = await supabase
       .from("invitations")
       .insert({
+        language: data.language,
         category: "kanagjegji",
         partner_one: data.bride,
         partner_two: "",
