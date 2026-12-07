@@ -126,11 +126,3 @@ export const saveAdminGuest = createServerFn({ method: "POST" }).inputValidator(
   const result = data.guestId ? await db.from("rsvps").update(fields).eq("id", data.guestId).eq("invitation_id", data.id).select("id").single() : await db.from("rsvps").insert({ ...fields, invitation_id: data.id }).select("id").single();
   if (result.error) throw new Error("Mysafiri nuk u ruajt."); return { ok: true };
 });
-
-export const deleteAdminMedia = createServerFn({ method: "POST" }).inputValidator((input: unknown) => adminIdSchema.extend({ mediaId: z.string().uuid(), confirmation: z.literal("DELETE MEDIA") }).parse(input)).handler(async ({ data }) => {
-  const { authorizedAdmin } = await import("@/lib/admin.server"); const db = await authorizedAdmin(data.key);
-  const { data: row, error } = await db.from("event_photos").select("path").eq("id", data.mediaId).eq("invitation_id", data.id).single();
-  if (error || !row || !row.path.startsWith(`${data.id}/`)) throw new Error("Skedari nuk u gjet.");
-  const result = await db.rpc("admin_remove_media", { p_id: data.mediaId, p_invitation: data.id });
-  if (result.error) throw new Error("Skedari nuk u hoq."); return { ok: true };
-});
