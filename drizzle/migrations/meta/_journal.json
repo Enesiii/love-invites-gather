@@ -92,6 +92,20 @@
       "when": 1796372926153,
       "tag": "0012_invitation_primary_language",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796639284095,
+      "tag": "0013_admin_invitation_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796639325897,
+      "tag": "0014_admin_numbering_and_atomic_cover",
+      "breakpoints": true
     }
   ]
 }

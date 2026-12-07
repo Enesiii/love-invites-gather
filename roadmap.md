@@ -1,5 +1,13 @@
 # Roadmap
 
+## Admin enhancement
+- [ ] Inspect database, numbering, storage, authorization, and existing workflows
+- [ ] Add admin editing, live preview, internal notes and immutable identifiers
+- [ ] Add independent invitation numbers, safe counter controls, audit history
+- [ ] Add test labels, archive/restore, guarded bulk deletion and file cleanup
+- [ ] Add dashboard, customer history, RSVP/media review and template controls
+- [ ] Validate authorization, invariants, and mobile/desktop without live test orders
+
 ## Kategoria e re: Ftesa Syneti (spec i ngarkuar)
 - [x] Migrim: kategoria `syneti` në invitations/payment_orders/order_requests + rreshti i çmimit €10 në category_packages
 - [x] Lib: themes.ts, syneti.ts, syneti.server.ts, syneti.functions.ts, syneti-i18n.ts (SQ/SR/TR/EN)

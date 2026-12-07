@@ -14,6 +14,90 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_activity_log: {
+        Row: {
+          action: string
+          actor: string
+          after_values: Json | null
+          before_values: Json | null
+          created_at: string
+          entity_id: string
+          entity_type: string
+          id: string
+          note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor: string
+          after_values?: Json | null
+          before_values?: Json | null
+          created_at?: string
+          entity_id: string
+          entity_type: string
+          id?: string
+          note?: string | null
+        }
+        Update: {
+          action?: string
+          actor?: string
+          after_values?: Json | null
+          before_values?: Json | null
+          created_at?: string
+          entity_id?: string
+          entity_type?: string
+          id?: string
+          note?: string | null
+        }
+        Relationships: []
+      }
+      admin_file_cleanup: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          error: string | null
+          id: string
+          invitation_id: string
+          paths: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          invitation_id: string
+          paths: string[]
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          invitation_id?: string
+          paths?: string[]
+        }
+        Relationships: []
+      }
+      admin_template_settings: {
+        Row: {
+          active: boolean
+          theme: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          theme: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          theme?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       category_packages: {
         Row: {
           category: string
@@ -75,10 +159,47 @@ export type Database = {
           },
         ]
       }
+      invitation_number_counter: {
+        Row: {
+          id: boolean
+          next_value: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: boolean
+          next_value?: number
+        }
+        Update: {
+          id?: boolean
+          next_value?: number
+        }
+        Relationships: []
+      }
+      invitation_number_history: {
+        Row: {
+          assigned_at: string
+          invitation_id: string
+          number: number
+        }
+        ComputedFields: never
+        Insert: {
+          assigned_at?: string
+          invitation_id: string
+          number: number
+        }
+        Update: {
+          assigned_at?: string
+          invitation_id?: string
+          number?: number
+        }
+        Relationships: []
+      }
       invitations: {
         Row: {
           activated_at: string | null
           address: string | null
+          admin_note: string | null
+          archived_at: string | null
           category: string
           closed_at: string | null
           cover_path: string | null
@@ -90,6 +211,8 @@ export type Database = {
           event_time: string
           expected_guests: number | null
           id: string
+          invitation_number: number | null
+          is_test: boolean
           language: string | null
           manage_token: string
           maps_url: string | null
@@ -99,6 +222,7 @@ export type Database = {
           parents: string | null
           partner_one: string
           partner_two: string
+          revision: number
           theme: string
           venue: string
         }
@@ -106,6 +230,8 @@ export type Database = {
         Insert: {
           activated_at?: string | null
           address?: string | null
+          admin_note?: string | null
+          archived_at?: string | null
           category?: string
           closed_at?: string | null
           cover_path?: string | null
@@ -117,6 +243,8 @@ export type Database = {
           event_time?: string
           expected_guests?: number | null
           id?: string
+          invitation_number?: number | null
+          is_test?: boolean
           language?: string | null
           manage_token?: string
           maps_url?: string | null
@@ -126,12 +254,15 @@ export type Database = {
           parents?: string | null
           partner_one: string
           partner_two: string
+          revision?: number
           theme?: string
           venue: string
         }
         Update: {
           activated_at?: string | null
           address?: string | null
+          admin_note?: string | null
+          archived_at?: string | null
           category?: string
           closed_at?: string | null
           cover_path?: string | null
@@ -143,6 +274,8 @@ export type Database = {
           event_time?: string
           expected_guests?: number | null
           id?: string
+          invitation_number?: number | null
+          is_test?: boolean
           language?: string | null
           manage_token?: string
           maps_url?: string | null
@@ -152,6 +285,7 @@ export type Database = {
           parents?: string | null
           partner_one?: string
           partner_two?: string
+          revision?: number
           theme?: string
           venue?: string
         }
@@ -518,6 +652,48 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_archive_invitations: {
+        Args: { p_ids: string[]; p_note?: string; p_restore: boolean }
+        Returns: number
+      }
+      admin_delete_test_invitations: {
+        Args: { p_confirm: string; p_ids: string[]; p_note?: string }
+        Returns: number
+      }
+      admin_numbering_info: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_payment_transition: {
+        Args: { p_action: string; p_expires?: string; p_id: string }
+        Returns: Json
+      }
+      admin_save_invitation: {
+        Args: {
+          p_cover?: Json
+          p_fields: Json
+          p_id: string
+          p_note?: string
+          p_order?: Json
+          p_revision: number
+        }
+        Returns: boolean
+      }
+      admin_set_next_invitation_number: {
+        Args: { p_confirm: string; p_next: number; p_note?: string }
+        Returns: boolean
+      }
+      admin_set_next_order_number: {
+        Args: { p_confirm: string; p_next: number; p_note?: string }
+        Returns: boolean
+      }
+      admin_update_invitation: {
+        Args: {
+          p_fields: Json
+          p_id: string
+          p_note?: string
+          p_order?: Json
+          p_revision: number
+        }
+        Returns: boolean
+      }
       delete_admin_payment_order: { Args: { p_id: string }; Returns: boolean }
       delete_admin_reminder_subscription: {
         Args: { p_notification_id: string }
