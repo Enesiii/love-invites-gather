@@ -64,43 +64,63 @@ const rsvpSchema = z.object({
   note: z.string().trim().max(300).optional().default(""),
 });
 
+export const getRsvpBrowserStatus = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => idSchema.parse(input))
+  .handler(async ({ data }) => {
+    const browser = await import("@/lib/rsvp-browser.server");
+    browser.protectRsvpRequest();
+    const db = await browser.requireOpenRsvpInvitation(data.id);
+    const token = browser.prepareRsvpBrowserToken(data.id);
+    const hash = await browser.rsvpTokenHash(token);
+    const result = await db.from("rsvps").select("id")
+      .eq("invitation_id", data.id).eq("browser_token_hash", hash).maybeSingle();
+    if (result.error) throw new Error("Përgjigjja nuk u kontrollua.");
+    if (result.data) browser.writeRsvpBrowserToken(data.id, token, true);
+    return { recorded: !!result.data };
+  });
+
 export const submitRsvp = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => rsvpSchema.parse(input))
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: inv } = await supabaseAdmin
-      .from("invitations")
-      .select("id, closed_at, activated_at, archived_at, event_date")
-      .eq("id", data.invitation_id)
-      .is("archived_at", null)
-      .maybeSingle();
-    if (!inv) throw new Error("Ftesa nuk u gjet.");
-    const order = await supabaseAdmin.from("payment_orders").select("status").eq("invitation_id", inv.id).maybeSingle();
-    if (order.error || !isPublicInvitation(inv, order.data?.status ?? null)) throw new Error("Ftesa nuk u gjet.");
-    const { data: row, error } = await supabaseAdmin
+    const browser = await import("@/lib/rsvp-browser.server");
+    browser.protectRsvpRequest();
+    const supabaseAdmin = await browser.requireOpenRsvpInvitation(data.invitation_id);
+    const token = browser.readRsvpBrowserToken(data.invitation_id);
+    if (!token) throw new Error("Rihapni ftesën për të dërguar përgjigjen.");
+    const hash = await browser.rsvpTokenHash(token);
+    const { data: rows, error } = await supabaseAdmin
       .from("rsvps")
-      .insert({
+      .upsert({
         invitation_id: data.invitation_id,
+        browser_token_hash: hash,
         guest_name: data.guest_name,
         attending: data.attending,
         guest_count: data.attending ? data.guest_count : 0,
         note: data.note || null,
         // Përgjigjet nga ftesa presin gjithmonë aprovimin e menaxherit.
         approval: "pending",
-      })
-      .select("id")
-      .single();
-    if (error || !row) {
+      }, { onConflict: "invitation_id,browser_token_hash", ignoreDuplicates: true })
+      .select("id");
+    if (error) {
       console.error("submitRsvp failed", error);
       throw new Error("Përgjigja nuk u ruajt. Provoni përsëri.");
     }
+    const row = rows?.[0];
+    if (!row) {
+      const existing = await supabaseAdmin.from("rsvps").select("id")
+        .eq("invitation_id", data.invitation_id).eq("browser_token_hash", hash).maybeSingle();
+      if (existing.error || !existing.data) throw new Error("Përgjigja nuk u ruajt. Provoni përsëri.");
+      browser.writeRsvpBrowserToken(data.invitation_id, token, true);
+      return { ok: true, rsvpId: existing.data.id, duplicate: true };
+    }
+    browser.writeRsvpBrowserToken(data.invitation_id, token, true);
     try {
       const { notifyOwnerOfRsvp } = await import("@/lib/owner-push.server");
       await notifyOwnerOfRsvp(row.id);
     } catch (e) {
       console.error("owner RSVP notification failed", e);
     }
-    return { ok: true, rsvpId: row.id };
+    return { ok: true, rsvpId: row.id, duplicate: false };
   });
 
 const tokenSchema = z.object({ token: z.string().uuid() });

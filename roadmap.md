@@ -1,5 +1,12 @@
 # Roadmap
 
+## RSVP browser duplicate protection
+- [x] Inspect existing form, storage, access gates, translations and owner notifications; fingerprint existing RSVP fields
+- [x] Add nullable anonymous hash and invitation/hash uniqueness without modifying existing records
+- [x] Connect secure cookie identity, server conflict handling and exact four-language receipts; retain form and reminders
+- [x] 140 automated tests passed; real browser verified secure cookie and reload, simulated returning receipt on desktop/mobile; all five existing RSVP records retain the identical original-field fingerprint
+- [ ] Live RSVP submission/dashboard/push delivery — not permitted by the owner's no-live-test-records rule
+
 ## Admin enhancement
 - [x] Inspect database, numbering, storage, authorization and existing workflows
 - [x] Connect category-specific editing, live preview, cover positioning, internal notes and immutable IDs

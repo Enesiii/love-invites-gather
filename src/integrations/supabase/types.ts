@@ -672,6 +672,7 @@ export type Database = {
         Row: {
           approval: string
           attending: boolean
+          browser_token_hash: string | null
           calendar_added: string | null
           created_at: string
           guest_count: number
@@ -685,6 +686,7 @@ export type Database = {
         Insert: {
           approval?: string
           attending: boolean
+          browser_token_hash?: string | null
           calendar_added?: string | null
           created_at?: string
           guest_count?: number
@@ -697,6 +699,7 @@ export type Database = {
         Update: {
           approval?: string
           attending?: boolean
+          browser_token_hash?: string | null
           calendar_added?: string | null
           created_at?: string
           guest_count?: number

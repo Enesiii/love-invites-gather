@@ -162,6 +162,13 @@
       "when": 1796923757901,
       "tag": "0022_allow_delete_archived_paid_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796927014090,
+      "tag": "0023_rsvp_browser_duplicate_protection",
+      "breakpoints": true
     }
   ]
 }

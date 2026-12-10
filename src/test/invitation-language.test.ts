@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invitationLanguage, invitationLanguageSchema } from "@/lib/invitation-language";
 
-const db = vi.hoisted(() => ({ from: vi.fn(), insert: vi.fn(), update: vi.fn(), select: vi.fn(), eq: vi.fn(), is: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() }));
+const db = vi.hoisted(() => ({ from: vi.fn(), insert: vi.fn(), upsert: vi.fn(), update: vi.fn(), select: vi.fn(), eq: vi.fn(), is: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() }));
+vi.mock("@/lib/rsvp-browser.server", () => ({
+  protectRsvpRequest: vi.fn(), requireOpenRsvpInvitation: async () => db,
+  readRsvpBrowserToken: () => "a".repeat(64), rsvpTokenHash: async () => "b".repeat(64),
+  writeRsvpBrowserToken: vi.fn(),
+}));
+vi.mock("@/lib/owner-push.server", () => ({ notifyOwnerOfRsvp: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({
     handler: (handler: () => unknown) => handler,
@@ -25,6 +31,7 @@ describe("saved invitation language rules", () => {
   for (const fn of [db.from, db.insert, db.update, db.select, db.eq, db.is]) fn.mockReturnValue(db);
   db.single.mockResolvedValue({ data: { id: token, manage_token: token, category: "wedding", theme: "rose" }, error: null });
   db.maybeSingle.mockResolvedValue({ data: { id: token }, error: null });
+  db.upsert.mockReturnValue({ select: async () => ({ data: [{ id: token }], error: null }) });
  });
  it.each(["sq", "sr", "tr", "en"] as const)("persists selected %s language in every category and preserves custom content", async language => {
   await createInvitation({ data: { ...shared, language, partner_one: "Ana", partner_two: "Mark", theme: "rose" } });
@@ -59,8 +66,8 @@ describe("saved invitation language rules", () => {
  });
  it.each(["sq", "sr", "tr", "en"] as const)("keeps RSVP submission unchanged for a %s invitation", async language => {
   db.maybeSingle.mockResolvedValue({ data: { id: token, language, activated_at: "2026-12-04T08:00:00Z", closed_at: null, archived_at: null, event_date: "2099-02-19", status: "paid" }, error: null });
-  await expect(submitRsvp({ data: { invitation_id: token, guest_name: "Custom guest", attending: true, guest_count: 3, note: "Custom note" } })).resolves.toEqual({ ok: true, rsvpId: token });
-  expect(db.insert).toHaveBeenCalledWith({ invitation_id: token, guest_name: "Custom guest", attending: true, guest_count: 3, note: "Custom note", approval: "pending" });
+  await expect(submitRsvp({ data: { invitation_id: token, guest_name: "Custom guest", attending: true, guest_count: 3, note: "Custom note" } })).resolves.toEqual({ ok: true, rsvpId: token, duplicate: false });
+  expect(db.upsert).toHaveBeenCalledWith({ invitation_id: token, browser_token_hash: "b".repeat(64), guest_name: "Custom guest", attending: true, guest_count: 3, note: "Custom note", approval: "pending" }, { onConflict: "invitation_id,browser_token_hash", ignoreDuplicates: true });
   expect(db.update).not.toHaveBeenCalled();
  });
 });
