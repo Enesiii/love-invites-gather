@@ -2,7 +2,8 @@ import { invitationUrl } from "@/lib/invitation-url";
 import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { LANGUAGE_NAMES, invitationLanguage } from "@/lib/invitation-language";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { InvitationCard } from "@/components/InvitationCard";
 import {
   Ban,
   CalendarDays,
@@ -142,31 +143,40 @@ function Manage() {
   };
   const refresh = () => router.invalidate();
   const [pdfBusy, setPdfBusy] = useState(false);
-  const downloadInvitation = async () => {
-    setPdfBusy(true);
-    try {
-      const { buildInvitationPdf } = await import("@/lib/invitation-pdf");
-      const blob = await buildInvitationPdf(inv);
-      const names = `${inv.partner_one}-${inv.partner_two}`
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-zA-Z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "");
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `ftesa-${names || "dasme"}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
-    } catch (e) {
-      console.error("PDF failed", e);
-      toast.error("Ftesa nuk u shkarkua. Provoni përsëri.");
-    } finally {
-      setPdfBusy(false);
-    }
-  };
+  const captureRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!pdfBusy) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const node = captureRef.current;
+        if (!node) throw new Error("capture node missing");
+        const { captureInvitationPdf } = await import("@/lib/invitation-capture");
+        const blob = await captureInvitationPdf(node);
+        if (cancelled) return;
+        const names = `${inv.partner_one}-${inv.partner_two}`
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-zA-Z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "");
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `ftesa-${names || "dasme"}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      } catch (e) {
+        console.error("PDF failed", e);
+        toast.error("Ftesa nuk u shkarkua. Provoni përsëri.");
+      } finally {
+        if (!cancelled) setPdfBusy(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [pdfBusy]); // eslint-disable-line react-hooks/exhaustive-deps
+  const downloadInvitation = () => setPdfBusy(true);
 
   const link = inv.canonical_path ? invitationUrl(inv.canonical_path) : "";
 
@@ -336,6 +346,13 @@ function Manage() {
 
   return (
     <div className="flex min-h-screen bg-muted/40">
+      {pdfBusy ? (
+        <div aria-hidden="true" style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}>
+          <div ref={captureRef} data-testid="invitation-capture" style={{ width: 560 }}>
+            <InvitationCard inv={inv} />
+          </div>
+        </div>
+      ) : null}
       <aside className="sticky top-0 hidden h-screen w-56 shrink-0 border-r border-border bg-card md:block">
         {nav}
       </aside>

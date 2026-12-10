@@ -62,7 +62,7 @@ function InvitationDesign({ inv, showDirections }: { inv: InvitationView; showDi
             <p className="arch-kicker">{tx.families}</p>
             <h2 className="arch-names text-primary">
               <span>{inv.partner_one || tx.name}</span>
-              <span className="arch-amp">&</span>
+              <span className="arch-amp">{tx.and}</span>
               <span>{inv.partner_two || tx.name}</span>
             </h2>
             <p className="arch-kicker">{tx.celebrate}</p>
@@ -93,7 +93,7 @@ function InvitationDesign({ inv, showDirections }: { inv: InvitationView; showDi
           </p>
           <h2 className="font-display invitation-couple mt-6 text-5xl font-medium leading-tight text-primary sm:text-6xl">
             {inv.partner_one || tx.name}
-            <span className="my-1 block text-3xl italic text-accent">&</span>
+            <span className="my-1 block text-3xl italic text-accent">{tx.and}</span>
             {inv.partner_two || tx.name}
           </h2>
           <div className="invitation-divider mx-auto my-8"><span>✦</span></div>

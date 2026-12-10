@@ -1,7 +1,7 @@
 import type { Lang } from "@/lib/i18n";
 
 type GuestText = {
-  heading: string; families: string; celebrate: string; marry: string; name: string; day: string; month: string; time: string; date: string; love: string; photo: string;
+  heading: string; families: string; celebrate: string; marry: string; name: string; and: string; day: string; month: string; time: string; date: string; love: string; photo: string;
   dedication: string; invited: string; open: string; opening: string; countdown: string; units: [string, string, string, string];
   rsvpTitle: string; guestName: string; yes: string; no: string; count: string; note: string; send: string; sending: string; thanks: string; sorry: string; enterName: string; chooseAttend: string; error: string; footer: string; closed: string; closedDesc: string;
   music: { play: string; stop: string; failed: string };
@@ -13,7 +13,7 @@ type GuestText = {
 };
 export const invitationTexts: Record<Lang, GuestText> = {
  sq: {
-  heading: "Ju ftojmë në dasmën tonë", families: "Së bashku me familjet tona", celebrate: "ju ftojnë të festoni dasmën", marry: "Ne martohemi", name: "Emri", day: "Dita", month: "Muaji", time: "Ora", date: "Data e dasmës", love: "Me dashuri & gëzim", photo: "Fotoja juaj këtu",
+  heading: "Ju ftojmë në dasmën tonë", families: "Së bashku me familjet tona", celebrate: "ju ftojnë të festoni dasmën", marry: "Ne martohemi", name: "Emri", and: "dhe", day: "Dita", month: "Muaji", time: "Ora", date: "Data e dasmës", love: "Me dashuri & gëzim", photo: "Fotoja juaj këtu",
   dedication: "Me dashuri, për ju", invited: "Jeni të ftuar", open: "Hap ftesën", opening: "Me shumë dashuri…", countdown: "Deri në dasmën tonë", units: ["Ditë","Orë","Minuta","Sekonda"],
   rsvpTitle: "A do të jeni me ne?", guestName: "Emri juaj", yes: "Do të vij", no: "Nuk mund të vij", count: "Sa persona (përfshirë ju)?", note: "Mesazh (opsional)", send: "Dërgo përgjigjen", sending: "Duke dërguar…", thanks: "Faleminderit! Përgjigjja juaj u ruajt — ju presim me shumë gëzim.", sorry: "Faleminderit që na njoftuat. Do të ndiejmë mungesën tuaj.", enterName: "Shkruani emrin tuaj.", chooseAttend: "Zgjidhni nëse do të vini.", error: "Përgjigjja nuk u ruajt. Provoni përsëri.", footer: "Ftesa u krijua me dashuri nga Ftesa Jonë.", closed: "Ftesa ka përfunduar", closedDesc: "Faleminderit që ndatë me ne këtë ditë të veçantë. Kjo ftesë nuk pranon më përgjigje.",
   music: {play:"Luaj muzikën",stop:"Ndalo muzikën",failed:"Muzika nuk u hap — provo sërish"},
@@ -24,7 +24,7 @@ export const invitationTexts: Record<Lang, GuestText> = {
   calendar:{wedding:"Dasma e",kana:"Kanagjegji i",syneti:"Syneti i",invited:"Jeni të ftuar:",maps:"Vendndodhja në Google Maps",link:"Ftesa juaj"},
  },
  sr: {
-  heading:"Pozivamo vas na naše venčanje",families:"Zajedno sa našim porodicama",celebrate:"pozivaju vas da proslavite venčanje",marry:"Venčavamo se",name:"Ime",day:"Dan",month:"Mesec",time:"Vreme",date:"Datum venčanja",love:"Sa ljubavlju i radošću",photo:"Vaša fotografija ovde",
+  heading:"Pozivamo vas na naše venčanje",families:"Zajedno sa našim porodicama",celebrate:"pozivaju vas da proslavite venčanje",marry:"Venčavamo se",name:"Ime",and:"i",day:"Dan",month:"Mesec",time:"Vreme",date:"Datum venčanja",love:"Sa ljubavlju i radošću",photo:"Vaša fotografija ovde",
   dedication:"Sa ljubavlju, za vas",invited:"Pozvani ste",open:"Otvori pozivnicu",opening:"Sa puno ljubavi…",countdown:"Do našeg venčanja",units:["Dana","Sati","Minuta","Sekundi"],
   rsvpTitle:"Da li ćete biti sa nama?",guestName:"Vaše ime",yes:"Da, dolazim",no:"Ne, ne mogu da dođem",count:"Broj gostiju (uključujući vas)",note:"Poruka (opciono)",send:"Potvrdi prisustvo",sending:"Slanje…",thanks:"Hvala na odgovoru! Radujemo se vašem dolasku.",sorry:"Hvala što ste nas obavestili. Nedostajaćete nam.",enterName:"Upišite svoje ime.",chooseAttend:"Izaberite da li dolazite.",error:"Odgovor nije sačuvan. Pokušajte ponovo.",footer:"Pozivnicu je s ljubavlju napravila Ftesa Jonë.",closed:"Pozivnica je završena",closedDesc:"Hvala što ste podelili ovaj poseban dan sa nama. Pozivnica više ne prima odgovore.",
   music:{play:"Pusti muziku",stop:"Zaustavi muziku",failed:"Muzika se nije pokrenula — pokušajte ponovo"},
@@ -35,7 +35,7 @@ export const invitationTexts: Record<Lang, GuestText> = {
   calendar:{wedding:"Venčanje:",kana:"Veče kane:",syneti:"Sunet:",invited:"Pozvani ste:",maps:"Lokacija na Google Maps",link:"Vaša pozivnica"},
  },
  tr: {
-  heading:"Sizi düğünümüze davet ediyoruz",families:"Ailelerimizle birlikte",celebrate:"düğünümüzü kutlamaya davet ediyoruz",marry:"Evleniyoruz",name:"İsim",day:"Gün",month:"Ay",time:"Saat",date:"Düğün tarihi",love:"Sevgi ve mutlulukla",photo:"Fotoğrafınız burada",
+  heading:"Sizi düğünümüze davet ediyoruz",families:"Ailelerimizle birlikte",celebrate:"düğünümüzü kutlamaya davet ediyoruz",marry:"Evleniyoruz",name:"İsim",and:"ve",day:"Gün",month:"Ay",time:"Saat",date:"Düğün tarihi",love:"Sevgi ve mutlulukla",photo:"Fotoğrafınız burada",
   dedication:"Sevgiyle, sizin için",invited:"Davetlisiniz",open:"Davetiyeyi aç",opening:"Sevgiyle…",countdown:"Düğünümüze kalan",units:["Gün","Saat","Dakika","Saniye"],
   rsvpTitle:"Bizimle olacak mısınız?",guestName:"Adınız",yes:"Evet, geleceğim",no:"Hayır, gelemeyeceğim",count:"Misafir sayısı (siz dahil)",note:"Mesaj (isteğe bağlı)",send:"Katılımı onayla",sending:"Gönderiliyor…",thanks:"Yanıtınız için teşekkürler! Sizi bekliyoruz.",sorry:"Haber verdiğiniz için teşekkürler. Sizi özleyeceğiz.",enterName:"Adınızı yazın.",chooseAttend:"Gelip gelmeyeceğinizi seçin.",error:"Yanıt kaydedilemedi. Tekrar deneyin.",footer:"Davetiye Ftesa Jonë ile sevgiyle hazırlandı.",closed:"Davetiye sona erdi",closedDesc:"Bu özel günü bizimle paylaştığınız için teşekkürler. Bu davetiye artık yanıt kabul etmiyor.",
   music:{play:"Müziği çal",stop:"Müziği durdur",failed:"Müzik açılamadı — tekrar deneyin"},
@@ -46,7 +46,7 @@ export const invitationTexts: Record<Lang, GuestText> = {
   calendar:{wedding:"Düğün:",kana:"Kına gecesi:",syneti:"Sünnet:",invited:"Davetlisiniz:",maps:"Google Maps konumu",link:"Davetiyeniz"},
  },
  en: {
-  heading:"We invite you to our wedding",families:"Together with our families",celebrate:"invite you to celebrate the wedding",marry:"We are getting married",name:"Name",day:"Day",month:"Month",time:"Time",date:"Wedding date",love:"With love & joy",photo:"Your photo here",
+  heading:"We invite you to our wedding",families:"Together with our families",celebrate:"invite you to celebrate the wedding",marry:"We are getting married",name:"Name",and:"and",day:"Day",month:"Month",time:"Time",date:"Wedding date",love:"With love & joy",photo:"Your photo here",
   dedication:"With love, for you",invited:"You are invited",open:"Open invitation",opening:"With much love…",countdown:"Until our wedding",units:["Days","Hours","Minutes","Seconds"],
   rsvpTitle:"Will you join us?",guestName:"Your name",yes:"Yes, I'll be there",no:"No, I can't come",count:"Number of guests (including you)",note:"Message (optional)",send:"Confirm attendance",sending:"Sending…",thanks:"Thank you for your reply! We look forward to seeing you.",sorry:"Thank you for letting us know. We will miss you.",enterName:"Please enter your name.",chooseAttend:"Please choose whether you will attend.",error:"Your reply could not be saved. Please try again.",footer:"Invitation made with love by Ftesa Jonë.",closed:"This invitation has ended",closedDesc:"Thank you for sharing this special day with us. This invitation no longer accepts replies.",
   music:{play:"Play music",stop:"Stop music",failed:"Music didn't start — try again"},

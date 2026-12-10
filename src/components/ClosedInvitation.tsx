@@ -19,7 +19,7 @@ export function ClosedInvitation({
         <Heart className="mb-4 h-6 w-6 text-accent" strokeWidth={1} />
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">{tx.closed}</p>
         <h1 className="font-display mt-3 text-4xl sm:text-5xl">
-          {partnerOne} & {partnerTwo}
+          {partnerOne} {tx.and} {partnerTwo}
         </h1>
         <p className="mt-5 text-muted-foreground">
           {tx.closedDesc}

@@ -25,7 +25,7 @@ export function PremiumInvitation({ inv, showDirections }: { inv: InvitationView
   const names = (
     <h2 className="premium-names">
       <span>{inv.partner_one || tx.name}</span>
-      <em>&</em>
+      <em>{tx.and}</em>
       <span>{inv.partner_two || tx.name}</span>
     </h2>
   );

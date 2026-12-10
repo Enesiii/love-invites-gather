@@ -22,7 +22,7 @@ export function InvitationOpening({ inv, onOpen }: { inv: InvitationView; onOpen
   return (
     <div className={`invitation-opening ${opening ? "is-opening" : ""}`}>
       <p className="opening-dedication">{tx.dedication}</p>
-      <h1 className="font-display opening-names">{inv.partner_one} <span>&</span> {inv.partner_two}</h1>
+      <h1 className="font-display opening-names">{inv.partner_one} <span>{tx.and}</span> {inv.partner_two}</h1>
       <div className="envelope" aria-hidden="true">
         <div className="envelope-letter"><Heart className="mx-auto h-6 w-6" /><p className="font-display mt-4 text-3xl">{tx.invited}</p></div>
         <div className="envelope-pocket" />
