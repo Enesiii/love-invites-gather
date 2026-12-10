@@ -826,6 +826,30 @@ function EditorForm({
       </div>}
       <div className={`grid gap-6 ${preview ? "lg:grid-cols-2" : ""}`}>
         <form onSubmit={submit} className="min-w-0 space-y-4">
+          <div className="space-y-2 rounded-lg border border-primary/30 bg-primary/5 p-4">
+            <Select
+              label="Zgjidh dizajnin e ftesës"
+              value={fields.theme}
+              onChange={(v) => {
+                update("theme", v as AdminFields["theme"]);
+                setPreview(true);
+              }}
+            >
+              {themes.map((t) => (
+                <option key={t} value={t}>
+                  {THEME_LABELS[t]} · {packageLabel(inv.category, packageForTheme(t))}
+                </option>
+              ))}
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Zgjidh një dizajn tjetër dhe shiko parapamjen. Kliko “Ruaj ndryshimet” për ta zbatuar në të njëjtën ftesë.
+            </p>
+            {packageForTheme(fields.theme) !== (order?.package ?? packageForTheme(inv.theme)) && (
+              <p className="text-xs text-destructive">
+                Ky dizajn i përket një pakete tjetër. Për ta ruajtur, konfirmo ndryshimin e paketës në seksionin e porosisë më poshtë.
+              </p>
+            )}
+          </div>
           <div className="grid gap-4 sm:grid-cols-2">
             {(
               [
@@ -860,17 +884,6 @@ function EditorForm({
             value={fields.message ?? ""}
             onChange={(e) => update("message", e.target.value)}
           />
-          <Select
-            label="Dizajni"
-            value={fields.theme}
-            onChange={(v) => update("theme", v as AdminFields["theme"])}
-          >
-            {themes.map((t) => (
-              <option key={t} value={t}>
-                {THEME_LABELS[t]} · {packageForTheme(t)}
-              </option>
-            ))}
-          </Select>
           <Select
             label="Muzika"
             value={fields.music ?? "none"}
