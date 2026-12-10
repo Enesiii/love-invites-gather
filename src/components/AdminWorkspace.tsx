@@ -1,3 +1,5 @@
+import { PublicInvitationLink } from "@/components/PublicInvitationLink";
+import { invitationUrl, buildInvitationPath } from "@/lib/invitation-url";
 import { useEffect, useState } from "react";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -340,20 +342,20 @@ export function AdminWorkspace({ credential }: { credential: string }) {
                         </p>
                       )}
                       <p className="mt-1 break-all text-xs text-muted-foreground">ID: {inv.id}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">Numri i ftesës: {inv.public_number}</p>
+                      {inv.canonical_path && <p className="mt-1 break-all text-xs text-muted-foreground">URL: {invitationUrl(inv.canonical_path)}</p>}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" onClick={() => setEditing(inv.id)}>
                         Edito ftesën
                       </Button>
                       <Button size="sm" variant="outline" asChild>
-                        <Link
-                          to="/ftesa/$id"
-                          params={{ id: inv.id }}
+                        <PublicInvitationLink
+                          path={inv.canonical_path}
                           target="_blank"
-                          rel="noopener noreferrer"
                         >
                           Hap ftesën
-                        </Link>
+                        </PublicInvitationLink>
                       </Button>
                       <Button size="sm" variant="outline" asChild>
                         <Link
@@ -370,7 +372,7 @@ export function AdminWorkspace({ credential }: { credential: string }) {
                         variant="outline"
                         onClick={() => {
                           void navigator.clipboard
-                            .writeText(`${window.location.origin}/ftesa/${inv.id}`)
+                            .writeText(inv.canonical_path ? invitationUrl(inv.canonical_path) : "")
                             .then(
                               () => toast.success("Linku u kopjua."),
                               () => toast.error("Kopjimi dështoi."),
@@ -812,13 +814,21 @@ function EditorForm({
     <>
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <span>
-          Ftesa #{inv.invitation_number} · {CATEGORY_LABELS[inv.category as InvitationCategory]} ·
+          Ftesa {inv.public_number ?? `#${inv.invitation_number}`} · {CATEGORY_LABELS[inv.category as InvitationCategory]} ·
           Gjuha: {inv.language ?? "sq"}
         </span>
         <Button size="sm" variant="outline" onClick={() => setPreview(!preview)}>
           {preview ? "Fshih parapamjen" : "Parapamje para ruajtjes"}
         </Button>
       </div>
+      {inv.canonical_path && <div className="space-y-2 rounded-lg border border-border p-3 text-sm">
+        <p className="break-all">URL aktuale: {invitationUrl(inv.canonical_path)}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="outline" onClick={() => { void navigator.clipboard.writeText(invitationUrl(inv.canonical_path!)).then(() => toast.success("Linku u kopjua."), () => toast.error("Kopjimi dështoi.")); }}>Kopjo URL</Button>
+          <Button size="sm" variant="outline" asChild><PublicInvitationLink path={inv.canonical_path} target="_blank">Hap ftesën</PublicInvitationLink></Button>
+        </div>
+        {inv.public_number && /^\d{4}-\d{2}-\d{2}$/.test(fields.event_date) && <p className="break-all text-xs text-muted-foreground">URL pas ruajtjes: {invitationUrl(buildInvitationPath({ category: inv.category, partner_one: fields.partner_one, partner_two: fields.partner_two, event_date: fields.event_date, public_number: inv.public_number }))}</p>}
+      </div>}
       <div className={`grid gap-6 ${preview ? "lg:grid-cols-2" : ""}`}>
         <form onSubmit={submit} className="min-w-0 space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">

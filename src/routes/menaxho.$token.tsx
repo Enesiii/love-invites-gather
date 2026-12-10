@@ -1,3 +1,5 @@
+import { invitationUrl } from "@/lib/invitation-url";
+import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { LANGUAGE_NAMES, invitationLanguage } from "@/lib/invitation-language";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
@@ -166,11 +168,7 @@ function Manage() {
     }
   };
 
-  // Origin-i lexohet vetëm në shfletues (useEffect) që SSR dhe klienti të
-  // japin të njëjtin HTML fillestar — pa gabim hidratimi.
-  const [origin, setOrigin] = useState("");
-  useEffect(() => setOrigin(window.location.origin), []);
-  const link = `${origin}/ftesa/${inv.id}`;
+  const link = inv.canonical_path ? invitationUrl(inv.canonical_path) : "";
 
   const sum = (rows: Row[]) => rows.reduce((s, r) => s + Math.max(r.guest_count, 1), 0);
   const by = (f: Exclude<Filter, "all">) => d.rsvps.filter((r) => statusOf(r) === f);
@@ -416,9 +414,9 @@ function Manage() {
                 }
               />
               <Button asChild size="sm" variant="outline">
-                <Link to="/ftesa/$id" params={{ id: inv.id }} target="_blank">
+                <PublicInvitationLink path={inv.canonical_path} target="_blank">
                   <ExternalLink className="mr-1.5 h-4 w-4" /> Preview
-                </Link>
+                </PublicInvitationLink>
               </Button>
               <Button size="sm" variant="outline" onClick={downloadInvitation} disabled={pdfBusy}>
                 <Download className="mr-1.5 h-4 w-4" /> {pdfBusy ? "Duke përgatitur…" : "Shkarko ftesën"}

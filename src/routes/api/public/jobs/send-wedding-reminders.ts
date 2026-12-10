@@ -40,13 +40,14 @@ export const Route = createFileRoute("/api/public/jobs/send-wedding-reminders")(
         for (const target of targets) {
           const { data: invitations } = await supabaseAdmin
             .from("invitations")
-            .select("id, language, category, partner_one, partner_two")
+            .select("id, language, category, partner_one, partner_two, canonical_path")
             .eq("event_date", target.date)
             .not("activated_at", "is", null)
             .is("closed_at", null)
             .is("archived_at", null);
 
           for (const inv of invitations ?? []) {
+            if (!inv.canonical_path) continue;
             const { data: subs } = await supabaseAdmin
               .from("push_subscriptions")
               .select("id, endpoint, p256dh, auth, rsvps!inner(attending, approval)")
@@ -86,7 +87,7 @@ export const Route = createFileRoute("/api/public/jobs/send-wedding-reminders")(
               const { sendWebPush } = await import("@/lib/web-push.server");
               const res = await sendWebPush(
                 { endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth },
-                JSON.stringify({ title, body, url: `/ftesa/${inv.id}` }),
+                JSON.stringify({ title, body, url: inv.canonical_path }),
                 { publicKey: vapidPublic, privateKey: vapidPrivate, subject: "mailto:info@ftesa-jone.com" },
               );
 

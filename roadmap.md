@@ -35,3 +35,11 @@ Safe limitations: reserved numbers are never reused; confirmed financial history
 - [x] Translate all guest templates, RSVP, reminders, calendar and QR text; show owner language
 - [x] 56 automated tests passed; all 19 templates checked in four languages; all three creator payloads checked; existing public invitation and owner panel verified without changing records
 - [x] Do not create live test orders or submit live RSVP, as requested; paid new-invitation public flows remain unverified end-to-end
+
+## Professional invitation URLs
+- [x] Inspect public routes, immutable invitation numbering, creators, sharing, QR, payment and archive rules
+- [x] Store unique canonical paths and stable public identifiers; preserve URL history on edits
+- [x] Add canonical public route, legacy redirects, canonical metadata and missing/inactive access handling
+- [x] Update admin/customer links, QR, WhatsApp, confirmation emails, calendar and push links
+- [x] Run regression tests and read-only desktop/mobile public checks without live test orders
+- [ ] Live creation/edit-save/RSVP submission and email/push delivery checks — blocked by the owner’s no-live-test-orders rule and delivery prerequisites. In-memory tests cover category generation, name/date changes, number preservation, access gates, RSVP payloads and calendar URLs; read-only browser checks cover redirects, refresh, 404, admin/customer copy and open controls, actual QR decoding and WhatsApp destination.

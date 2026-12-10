@@ -194,12 +194,40 @@ export type Database = {
         }
         Relationships: []
       }
+      invitation_url_history: {
+        Row: {
+          created_at: string
+          invitation_id: string
+          path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          invitation_id: string
+          path: string
+        }
+        Update: {
+          created_at?: string
+          invitation_id?: string
+          path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitation_url_history_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "invitations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitations: {
         Row: {
           activated_at: string | null
           address: string | null
           admin_note: string | null
           archived_at: string | null
+          canonical_path: string | null
           category: string
           closed_at: string | null
           cover_path: string | null
@@ -222,6 +250,7 @@ export type Database = {
           parents: string | null
           partner_one: string
           partner_two: string
+          public_number: string | null
           revision: number
           theme: string
           venue: string
@@ -232,6 +261,7 @@ export type Database = {
           address?: string | null
           admin_note?: string | null
           archived_at?: string | null
+          canonical_path?: string | null
           category?: string
           closed_at?: string | null
           cover_path?: string | null
@@ -254,6 +284,7 @@ export type Database = {
           parents?: string | null
           partner_one: string
           partner_two: string
+          public_number?: string | null
           revision?: number
           theme?: string
           venue: string
@@ -263,6 +294,7 @@ export type Database = {
           address?: string | null
           admin_note?: string | null
           archived_at?: string | null
+          canonical_path?: string | null
           category?: string
           closed_at?: string | null
           cover_path?: string | null
@@ -285,6 +317,7 @@ export type Database = {
           parents?: string | null
           partner_one?: string
           partner_two?: string
+          public_number?: string | null
           revision?: number
           theme?: string
           venue?: string
@@ -723,6 +756,17 @@ export type Database = {
         Args: { p_notification_id: string }
         Returns: boolean
       }
+      invitation_canonical_path: {
+        Args: {
+          p_category: string
+          p_date: string
+          p_number: string
+          p_one: string
+          p_two: string
+        }
+        Returns: string
+      }
+      invitation_slug: { Args: { p_text: string }; Returns: string }
       next_order_number: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {

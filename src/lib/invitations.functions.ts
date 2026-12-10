@@ -1,3 +1,4 @@
+import { isPublicInvitation } from "@/lib/invitation-url";
 import { invitationLanguageSchema } from "@/lib/invitation-language";
 import { ALL_THEME_IDS, COVER_MAX_BYTES, THEME_IDS, isKanagjegjiTheme, isSynetiTheme, sniffImageType } from "@/lib/themes";
 import { KANAGJEGJI_UPLOAD_LIMITS, kanaPackageOf } from "@/lib/kanagjegji";
@@ -44,36 +45,15 @@ const idSchema = z.object({ id: z.string().uuid() });
 export const getInvitation = createServerFn({ method: "GET" })
   .inputValidator((input: unknown) => idSchema.parse(input))
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
-      .from("invitations")
-      .select(
-        "id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, closed_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom",
-      )
-      .eq("id", data.id)
-      // Ftesat e papaguara (activated_at NULL) nuk janë publikisht të arritshme.
-      .not("activated_at", "is", null)
-      .is("archived_at", null)
-      .maybeSingle();
-    if (!row) return null;
-    const { cover_path, ...rest } = row;
-    // Lidhje të përkohshme të nënshkruara: skedarët mbeten privatë në hapësirën e ruajtjes.
-    const bucket = supabaseAdmin.storage.from("event-photos");
-    const cover_url = cover_path ? (await bucket.createSignedUrl(cover_path, 21600)).data?.signedUrl ?? null : null;
-    const { data: galleryRows } = await supabaseAdmin
-      .from("event_photos")
-      .select("path")
-      .eq("invitation_id", row.id)
-      .eq("show_in_gallery", true)
-      .order("created_at", { ascending: true })
-      .limit(24);
-    const gallery: string[] = [];
-    for (const g of galleryRows ?? []) {
-      if (/\.(mp4|webm|mov)$/i.test(g.path)) continue;
-      const { data: sg } = await bucket.createSignedUrl(g.path, 21600);
-      if (sg?.signedUrl) gallery.push(sg.signedUrl);
-    }
-    return { ...rest, cover_url, gallery };
+    const { readPublicInvitation } = await import("@/lib/public-invitation.server");
+    return readPublicInvitation(data);
+  });
+
+export const getCanonicalInvitation = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) => z.object({ number: z.string().regex(/^fd-\d{4}-\d{6,9}$/i) }).parse(input))
+  .handler(async ({ data }) => {
+    const { readPublicInvitation } = await import("@/lib/public-invitation.server");
+    return readPublicInvitation(data);
   });
 
 const rsvpSchema = z.object({
@@ -90,12 +70,13 @@ export const submitRsvp = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: inv } = await supabaseAdmin
       .from("invitations")
-      .select("id, closed_at, activated_at")
+      .select("id, closed_at, activated_at, archived_at, event_date")
       .eq("id", data.invitation_id)
       .is("archived_at", null)
       .maybeSingle();
-    if (!inv || !inv.activated_at) throw new Error("Ftesa nuk u gjet.");
-    if (inv.closed_at) throw new Error("Kjo ftesë ka përfunduar.");
+    if (!inv) throw new Error("Ftesa nuk u gjet.");
+    const order = await supabaseAdmin.from("payment_orders").select("status").eq("invitation_id", inv.id).maybeSingle();
+    if (order.error || !isPublicInvitation(inv, order.data?.status ?? null)) throw new Error("Ftesa nuk u gjet.");
     const { data: row, error } = await supabaseAdmin
       .from("rsvps")
       .insert({
@@ -124,7 +105,7 @@ export const getManageData = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: inv } = await supabaseAdmin
       .from("invitations")
-      .select("id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, expected_guests, closed_at, activated_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom")
+      .select("id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, expected_guests, closed_at, activated_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom, canonical_path, public_number")
       .eq("manage_token", data.token)
       .is("archived_at", null)
       .maybeSingle();

@@ -58,7 +58,7 @@ describe("saved invitation language rules", () => {
   expect(payload).not.toHaveProperty("language");
  });
  it.each(["sq", "sr", "tr", "en"] as const)("keeps RSVP submission unchanged for a %s invitation", async language => {
-  db.maybeSingle.mockResolvedValue({ data: { id: token, language, activated_at: "2026-12-04T08:00:00Z", closed_at: null }, error: null });
+  db.maybeSingle.mockResolvedValue({ data: { id: token, language, activated_at: "2026-12-04T08:00:00Z", closed_at: null, archived_at: null, event_date: "2099-02-19", status: "paid" }, error: null });
   await expect(submitRsvp({ data: { invitation_id: token, guest_name: "Custom guest", attending: true, guest_count: 3, note: "Custom note" } })).resolves.toEqual({ ok: true, rsvpId: token });
   expect(db.insert).toHaveBeenCalledWith({ invitation_id: token, guest_name: "Custom guest", attending: true, guest_count: 3, note: "Custom note", approval: "pending" });
   expect(db.update).not.toHaveBeenCalled();

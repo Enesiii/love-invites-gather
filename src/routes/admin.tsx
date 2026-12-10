@@ -1,3 +1,4 @@
+import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { useState } from "react";
 import { z } from "zod";
 import { AdminWorkspace } from "@/components/AdminWorkspace";
@@ -429,7 +430,7 @@ function AdminPage() {
                         </div>
                         <div className="flex flex-wrap gap-2">
                           <Button size="sm" variant="outline" asChild>
-                            <Link to="/ftesa/$id" params={{ id: o.invitation_id }} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Ftesa</Link>
+                            <PublicInvitationLink path={o.invitations?.canonical_path ?? null} target="_blank"><ExternalLink className="h-4 w-4" />Ftesa</PublicInvitationLink>
                           </Button>
                           {o.status === "pending_payment" && (
                             <Button size="sm" onClick={() => onConfirmPayment(o.id)}>Konfirmo pagesën</Button>

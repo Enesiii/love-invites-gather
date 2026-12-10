@@ -1,3 +1,4 @@
+import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
@@ -145,7 +146,7 @@ function PaymentPage() {
             Faleminderit! Tani mund ta ndani ftesën me mysafirët dhe të menaxhoni përgjigjet nga paneli juaj.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Button asChild size="lg"><Link to="/ftesa/$id" params={{ id: links.invitationPath.split("/").pop()! }}>Shiko ftesën publike</Link></Button>
+            <Button asChild size="lg"><PublicInvitationLink path={links.invitationPath}>Shiko ftesën publike</PublicInvitationLink></Button>
             <Button asChild size="lg" variant="outline"><Link to="/menaxho/$token" params={{ token: links.dashboardPath.split("/").pop()! }}>Hap panelin e mysafirëve</Link></Button>
           </div>
           <p className="mt-6 text-sm text-muted-foreground">

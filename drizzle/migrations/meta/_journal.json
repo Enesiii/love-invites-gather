@@ -127,6 +127,20 @@
       "when": 1796888217922,
       "tag": "0017_deduplicate_media_activity_and_number_capacity",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796889157140,
+      "tag": "0018_professional_invitation_urls",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796889183499,
+      "tag": "0019_align_multilingual_url_transliteration",
+      "breakpoints": true
     }
   ]
 }

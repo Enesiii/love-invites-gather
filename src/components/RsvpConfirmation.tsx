@@ -1,3 +1,4 @@
+import { invitationUrl } from "@/lib/invitation-url";
 import { useI18n } from "@/lib/i18n";
 import { invitationTexts } from "@/lib/invitation-text";
 import { useState } from "react";
@@ -12,6 +13,7 @@ import { VAPID_PUBLIC_KEY } from "@/lib/site-config";
 
 interface ConfirmationInvitation {
   id: string;
+  canonical_path: string;
   category?: string;
   language?: string | null;
   partner_one: string;
@@ -57,7 +59,7 @@ export function RsvpConfirmation({ inv, rsvpId, onClose }: { inv: ConfirmationIn
     venue: inv.venue,
     address: inv.address,
     mapsUrl: locationHref(inv.venue, inv.address),
-    invitationUrl: `${window.location.origin}/ftesa/${inv.id}`,
+    invitationUrl: invitationUrl(inv.canonical_path),
   };
 
   function onGoogleCalendar() {

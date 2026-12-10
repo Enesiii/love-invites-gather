@@ -9,7 +9,7 @@ export const listMyInvitations = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data } = await supabaseAdmin
       .from("invitations")
-      .select("id, partner_one, partner_two, event_date, venue, theme, manage_token")
+      .select("id, partner_one, partner_two, event_date, venue, theme, manage_token, canonical_path, public_number")
       .eq("owner_id", context.userId)
       .is("archived_at", null)
       .order("event_date", { ascending: true });

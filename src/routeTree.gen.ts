@@ -26,6 +26,7 @@ import { Route as FtesaIdFotoRouteImport } from './routes/ftesa_.$id.foto'
 import { Route as KanagjegjiPreviewTemplateRouteImport } from './routes/kanagjegji.preview.$template'
 import { Route as SynetiPreviewTemplateRouteImport } from './routes/syneti.preview.$template'
 import { Route as ApiPublicJobsSendWeddingRemindersRouteImport } from './routes/api/public/jobs/send-wedding-reminders'
+import { Route as FtesaCategoryNamesDateNumberRouteImport } from './routes/ftesa.$category.$names.$date.$number'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -114,6 +115,12 @@ const ApiPublicJobsSendWeddingRemindersRoute =
     path: '/api/public/jobs/send-wedding-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const FtesaCategoryNamesDateNumberRoute =
+  FtesaCategoryNamesDateNumberRouteImport.update({
+    id: '/ftesa/$category/$names/$date/$number',
+    path: '/ftesa/$category/$names/$date/$number',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -133,6 +140,7 @@ export interface FileRoutesByFullPath {
   '/kanagjegji/preview/$template': typeof KanagjegjiPreviewTemplateRoute
   '/syneti/preview/$template': typeof SynetiPreviewTemplateRoute
   '/api/public/jobs/send-wedding-reminders': typeof ApiPublicJobsSendWeddingRemindersRoute
+  '/ftesa/$category/$names/$date/$number': typeof FtesaCategoryNamesDateNumberRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -152,6 +160,7 @@ export interface FileRoutesByTo {
   '/kanagjegji/preview/$template': typeof KanagjegjiPreviewTemplateRoute
   '/syneti/preview/$template': typeof SynetiPreviewTemplateRoute
   '/api/public/jobs/send-wedding-reminders': typeof ApiPublicJobsSendWeddingRemindersRoute
+  '/ftesa/$category/$names/$date/$number': typeof FtesaCategoryNamesDateNumberRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -172,6 +181,7 @@ export interface FileRoutesById {
   '/kanagjegji/preview/$template': typeof KanagjegjiPreviewTemplateRoute
   '/syneti/preview/$template': typeof SynetiPreviewTemplateRoute
   '/api/public/jobs/send-wedding-reminders': typeof ApiPublicJobsSendWeddingRemindersRoute
+  '/ftesa/$category/$names/$date/$number': typeof FtesaCategoryNamesDateNumberRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -193,6 +203,7 @@ export interface FileRouteTypes {
     | '/kanagjegji/preview/$template'
     | '/syneti/preview/$template'
     | '/api/public/jobs/send-wedding-reminders'
+    | '/ftesa/$category/$names/$date/$number'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/kanagjegji/preview/$template'
     | '/syneti/preview/$template'
     | '/api/public/jobs/send-wedding-reminders'
+    | '/ftesa/$category/$names/$date/$number'
   id:
     | '__root__'
     | '/'
@@ -231,6 +243,7 @@ export interface FileRouteTypes {
     | '/kanagjegji/preview/$template'
     | '/syneti/preview/$template'
     | '/api/public/jobs/send-wedding-reminders'
+    | '/ftesa/$category/$names/$date/$number'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -251,6 +264,7 @@ export interface RootRouteChildren {
   KanagjegjiPreviewTemplateRoute: typeof KanagjegjiPreviewTemplateRoute
   SynetiPreviewTemplateRoute: typeof SynetiPreviewTemplateRoute
   ApiPublicJobsSendWeddingRemindersRoute: typeof ApiPublicJobsSendWeddingRemindersRoute
+  FtesaCategoryNamesDateNumberRoute: typeof FtesaCategoryNamesDateNumberRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -374,6 +388,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsSendWeddingRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ftesa/$category/$names/$date/$number': {
+      id: '/ftesa/$category/$names/$date/$number'
+      path: '/ftesa/$category/$names/$date/$number'
+      fullPath: '/ftesa/$category/$names/$date/$number'
+      preLoaderRoute: typeof FtesaCategoryNamesDateNumberRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -396,6 +417,7 @@ const rootRouteChildren: RootRouteChildren = {
   SynetiPreviewTemplateRoute: SynetiPreviewTemplateRoute,
   ApiPublicJobsSendWeddingRemindersRoute:
     ApiPublicJobsSendWeddingRemindersRoute,
+  FtesaCategoryNamesDateNumberRoute: FtesaCategoryNamesDateNumberRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

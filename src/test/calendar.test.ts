@@ -9,7 +9,7 @@ const ev: WeddingEvent = {
   venue: "Salla e Dasmave, Prishtinë",
   address: "Rruga e Dasmës 1",
   mapsUrl: "https://maps.app.goo.gl/abc123",
-  invitationUrl: "https://ftesa-jone.com/ftesa/123",
+  invitationUrl: "https://ftesa-jone.com/ftesa/dasme/enes-dhe-selma/2027-06-04/fd-2026-000014",
 };
 
 describe("calendar", () => {
@@ -37,7 +37,7 @@ describe("calendar", () => {
     expect(ics).toContain("DTSTART;TZID=Europe/Belgrade:20270604T173000");
     expect(ics).toContain("SUMMARY:Dasma e Enes & Selma");
     expect(ics).toContain("LOCATION:Salla e Dasmave\\, Prishtinë\\, Rruga e Dasmës 1");
-    expect(ics).toContain("URL:https://ftesa-jone.com/ftesa/123");
+    expect(ics.replace(/\r\n /g, "")).toContain("URL:https://ftesa-jone.com/ftesa/dasme/enes-dhe-selma/2027-06-04/fd-2026-000014");
     expect(ics.match(/BEGIN:VALARM/g)).toHaveLength(2);
     expect(ics).toContain("TRIGGER:-P10D");
     expect(ics).toContain("TRIGGER:-P3D");

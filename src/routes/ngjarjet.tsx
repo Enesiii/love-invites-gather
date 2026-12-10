@@ -1,3 +1,5 @@
+import { PublicInvitationLink } from "@/components/PublicInvitationLink";
+import { invitationUrl } from "@/lib/invitation-url";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -100,6 +102,10 @@ function MyEvents() {
                     <MapPin className="h-4 w-4" /> {i.venue}
                   </p>
                 </Link>
+                {i.canonical_path && <div className="mt-2 space-y-2 px-2">
+                  <p className="break-all text-xs text-muted-foreground">{invitationUrl(i.canonical_path)}</p>
+                  <PublicInvitationLink path={i.canonical_path} target="_blank" className="text-sm underline">Hap ftesën</PublicInvitationLink>
+                </div>}
               </li>
             ))}
           </ul>

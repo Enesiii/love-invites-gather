@@ -1,3 +1,4 @@
+import { invitationUrl } from "@/lib/invitation-url";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -172,7 +173,7 @@ export const getPaymentPage = createServerFn({ method: "GET" })
     if (!order) return null;
     const { data: inv } = await supabase
       .from("invitations")
-      .select("id, partner_one, partner_two, event_date, manage_token")
+      .select("id, partner_one, partner_two, event_date, manage_token, canonical_path")
       .eq("id", order.invitation_id)
       .is("archived_at", null)
       .maybeSingle();
@@ -201,7 +202,8 @@ export const getPaymentPage = createServerFn({ method: "GET" })
       settings,
       // Lidhjet publikohen vetëm pasi pagesa të konfirmohet.
       links: paid
-        ? { invitationPath: `/ftesa/${inv.id}`, dashboardPath: `/menaxho/${inv.manage_token}` }
+        && inv.canonical_path
+        ? { invitationPath: inv.canonical_path, dashboardPath: `/menaxho/${inv.manage_token}` }
         : null,
     };
   });
@@ -309,7 +311,7 @@ export const listPaymentOrders = createServerFn({ method: "POST" })
     await expireOverdue(supabase);
     const { data: rows, error } = await supabase
       .from("payment_orders")
-      .select("id, order_number, package, category, amount, currency, status, customer_name, customer_email, customer_phone, created_at, paid_at, expires_at, payment_email_status, confirmation_email_status, invitation_id, invitations(partner_one, partner_two, event_date)")
+      .select("id, order_number, package, category, amount, currency, status, customer_name, customer_email, customer_phone, created_at, paid_at, expires_at, payment_email_status, confirmation_email_status, invitation_id, invitations(partner_one, partner_two, event_date, canonical_path)")
       .order("created_at", { ascending: false })
       .limit(500);
     if (error) {
@@ -344,10 +346,10 @@ export const confirmPayment = createServerFn({ method: "POST" })
       const origin = originOf(getRequest().url);
       const { data: inv } = await supabase
         .from("invitations")
-        .select("id, manage_token")
+        .select("id, manage_token, canonical_path")
         .eq("id", updated.invitation_id)
         .maybeSingle();
-      if (inv) {
+      if (inv?.canonical_path) {
         const settings = await getSettings(supabase);
         const { sendEmail, paymentConfirmedEmail } = await import("@/lib/email.server");
         const msg = paymentConfirmedEmail({
@@ -355,7 +357,7 @@ export const confirmPayment = createServerFn({ method: "POST" })
           orderNumber: updated.order_number,
           packageLabel: packageLabel(updated.category, updated.package),
           amount: `${updated.amount} ${updated.currency}`,
-          invitationUrl: `${origin}/ftesa/${inv.id}`,
+          invitationUrl: invitationUrl(inv.canonical_path),
           dashboardUrl: `${origin}/menaxho/${inv.manage_token}`,
           whatsapp: settings.whatsapp_number,
         });
