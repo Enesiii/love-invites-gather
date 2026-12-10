@@ -4,6 +4,7 @@ import { LANGUAGE_NAMES, invitationLanguage } from "@/lib/invitation-language";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { InvitationCard } from "@/components/InvitationCard";
+import { invitationTexts } from "@/lib/invitation-text";
 import {
   Ban,
   CalendarDays,
@@ -712,7 +713,7 @@ function Manage() {
                   <Copy className="mr-1.5 h-4 w-4" /> Kopjo lidhjen
                 </Button>
               </section>
-              <InvitationQrPanel language={inv.language} url={link} defaultNames={`${inv.partner_one} & ${inv.partner_two}`} />
+              <InvitationQrPanel language={inv.language} url={link} defaultNames={`${inv.partner_one} ${invitationTexts[invitationLanguage(inv.language)].and} ${inv.partner_two}`} />
             </aside>
           </div>
           <p className="text-center text-xs text-muted-foreground">

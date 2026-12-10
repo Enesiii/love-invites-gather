@@ -18,7 +18,7 @@ export const Route = createFileRoute("/ftesa/$category/$names/$date/$number")({
   },
   head: ({ loaderData: inv }) => {
     const tx = invitationTexts[invitationLanguage(inv?.language)];
-    const names = inv ? [inv.partner_one, inv.partner_two].filter(Boolean).join(" & ") : "Ftesa Jonë";
+    const names = inv ? [inv.partner_one, inv.partner_two].filter(Boolean).join(` ${tx.and} `) : "Ftesa Jonë";
     const title = `${names} — ${tx.invited} | Ftesa Jonë`;
     const description = `${tx.invited}. ${tx.rsvpTitle}`;
     return {
