@@ -62,6 +62,7 @@ const rsvpSchema = z.object({
   attending: z.boolean(),
   guest_count: z.number().int().min(1).max(20),
   note: z.string().trim().max(300).optional().default(""),
+  update: z.boolean().optional().default(false),
 });
 
 export const getRsvpBrowserStatus = createServerFn({ method: "POST" })
@@ -69,14 +70,16 @@ export const getRsvpBrowserStatus = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const browser = await import("@/lib/rsvp-browser.server");
     browser.protectRsvpRequest();
-    const db = await browser.requireOpenRsvpInvitation(data.id);
+    const { db, oneTime } = await browser.requireOpenRsvpInvitation(data.id);
+    // Owner setting off: unrestricted RSVPs, no browser identifier.
+    if (!oneTime) return { recorded: false, oneTime: false };
     const token = browser.prepareRsvpBrowserToken(data.id);
     const hash = await browser.rsvpTokenHash(token);
     const result = await db.from("rsvps").select("id")
       .eq("invitation_id", data.id).eq("browser_token_hash", hash).maybeSingle();
     if (result.error) throw new Error("Përgjigjja nuk u kontrollua.");
     if (result.data) browser.writeRsvpBrowserToken(data.id, token, true);
-    return { recorded: !!result.data };
+    return { recorded: !!result.data, oneTime: true };
   });
 
 export const submitRsvp = createServerFn({ method: "POST" })
@@ -84,22 +87,43 @@ export const submitRsvp = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const browser = await import("@/lib/rsvp-browser.server");
     browser.protectRsvpRequest();
-    const supabaseAdmin = await browser.requireOpenRsvpInvitation(data.invitation_id);
+    const { db: supabaseAdmin, oneTime } = await browser.requireOpenRsvpInvitation(data.invitation_id);
+    const reply = {
+      invitation_id: data.invitation_id,
+      guest_name: data.guest_name,
+      attending: data.attending,
+      guest_count: data.attending ? data.guest_count : 0,
+      note: data.note || null,
+      // Përgjigjet nga ftesa presin gjithmonë aprovimin e menaxherit.
+      approval: "pending",
+    };
+    if (!oneTime) {
+      const { data: inserted, error } = await supabaseAdmin.from("rsvps").insert(reply).select("id").single();
+      if (error || !inserted) {
+        console.error("submitRsvp failed", error);
+        throw new Error("Përgjigja nuk u ruajt. Provoni përsëri.");
+      }
+      try {
+        const { notifyOwnerOfRsvp } = await import("@/lib/owner-push.server");
+        await notifyOwnerOfRsvp(inserted.id);
+      } catch (e) {
+        console.error("owner RSVP notification failed", e);
+      }
+      return { ok: true, rsvpId: inserted.id, duplicate: false, updated: false, oneTime: false };
+    }
     const token = browser.readRsvpBrowserToken(data.invitation_id);
     if (!token) throw new Error("Rihapni ftesën për të dërguar përgjigjen.");
     const hash = await browser.rsvpTokenHash(token);
+    if (data.update) {
+      const { data: changed, error } = await supabaseAdmin.from("rsvps").update(reply)
+        .eq("invitation_id", data.invitation_id).eq("browser_token_hash", hash).select("id");
+      if (error) throw new Error("Përgjigja nuk u ruajt. Provoni përsëri.");
+      const id = changed?.[0]?.id;
+      if (id) return { ok: true, rsvpId: id, duplicate: false, updated: true, oneTime };
+    }
     const { data: rows, error } = await supabaseAdmin
       .from("rsvps")
-      .upsert({
-        invitation_id: data.invitation_id,
-        browser_token_hash: hash,
-        guest_name: data.guest_name,
-        attending: data.attending,
-        guest_count: data.attending ? data.guest_count : 0,
-        note: data.note || null,
-        // Përgjigjet nga ftesa presin gjithmonë aprovimin e menaxherit.
-        approval: "pending",
-      }, { onConflict: "invitation_id,browser_token_hash", ignoreDuplicates: true })
+      .upsert({ ...reply, browser_token_hash: hash }, { onConflict: "invitation_id,browser_token_hash", ignoreDuplicates: true })
       .select("id");
     if (error) {
       console.error("submitRsvp failed", error);
@@ -111,7 +135,7 @@ export const submitRsvp = createServerFn({ method: "POST" })
         .eq("invitation_id", data.invitation_id).eq("browser_token_hash", hash).maybeSingle();
       if (existing.error || !existing.data) throw new Error("Përgjigja nuk u ruajt. Provoni përsëri.");
       browser.writeRsvpBrowserToken(data.invitation_id, token, true);
-      return { ok: true, rsvpId: existing.data.id, duplicate: true };
+      return { ok: true, rsvpId: existing.data.id, duplicate: true, updated: false, oneTime };
     }
     browser.writeRsvpBrowserToken(data.invitation_id, token, true);
     try {
@@ -120,7 +144,7 @@ export const submitRsvp = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("owner RSVP notification failed", e);
     }
-    return { ok: true, rsvpId: row.id, duplicate: false };
+    return { ok: true, rsvpId: row.id, duplicate: false, updated: false, oneTime };
   });
 
 const tokenSchema = z.object({ token: z.string().uuid() });
@@ -131,7 +155,7 @@ export const getManageData = createServerFn({ method: "GET" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: inv } = await supabaseAdmin
       .from("invitations")
-      .select("id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, expected_guests, closed_at, activated_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom, canonical_path, public_number")
+      .select("id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, expected_guests, closed_at, activated_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom, canonical_path, public_number, rsvp_one_time")
       .eq("manage_token", data.token)
       .is("archived_at", null)
       .maybeSingle();
@@ -289,6 +313,18 @@ export const setInvitationClosed = createServerFn({ method: "POST" })
       console.error("setInvitationClosed failed", error);
       throw new Error("Statusi i ftesës nuk u ndryshua.");
     }
+    return { ok: true };
+  });
+
+export const setRsvpOneTime = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ token: z.string().uuid(), enabled: z.boolean() }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { error } = await supabaseAdmin.from("invitations")
+      .update({ rsvp_one_time: data.enabled }).eq("id", invitationId);
+    if (error) throw new Error("Cilësimi nuk u ruajt.");
     return { ok: true };
   });
 

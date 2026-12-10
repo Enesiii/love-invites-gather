@@ -48,6 +48,7 @@ import {
   setApproval,
   setExpectedGuests,
   setInvitationClosed,
+  setRsvpOneTime,
 } from "@/lib/invitations.functions";
 import { GuestDialog } from "@/components/GuestDialog";
 import { EditEventDialog } from "@/components/EditEventDialog";
@@ -125,6 +126,8 @@ function Manage() {
   const approve = useServerFn(setApproval);
   const saveExpected = useServerFn(setExpectedGuests);
   const toggleClosed = useServerFn(setInvitationClosed);
+  const saveOneTime = useServerFn(setRsvpOneTime);
+  const [oneTimeBusy, setOneTimeBusy] = useState(false);
   const isClosed = !!inv.closed_at;
   const onToggleClosed = async () => {
     const next = !isClosed;
@@ -513,6 +516,25 @@ function Manage() {
           </section>
 
           <OwnerNotifications token={token} />
+
+          <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
+            <label className="flex items-start justify-between gap-4">
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">Mbrojtje RSVP një herë</span>
+                <span className="block text-xs text-muted-foreground">Pengon mysafirët të dërgojnë disa përgjigje RSVP nga e njëjta pajisje. Mysafiri mund ta ndryshojë përgjigjen e vet.</span>
+              </span>
+              <input
+                type="checkbox" role="switch" className="mt-1 h-5 w-5 shrink-0 accent-[var(--accent)]"
+                checked={!!d.invitation.rsvp_one_time} disabled={oneTimeBusy}
+                onChange={async (e) => {
+                  setOneTimeBusy(true);
+                  try { await saveOneTime({ data: { token, enabled: e.target.checked } }); await refresh(); }
+                  catch { toast.error("Cilësimi nuk u ruajt."); }
+                  finally { setOneTimeBusy(false); }
+                }}
+              />
+            </label>
+          </section>
 
           <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

@@ -43,7 +43,7 @@ describe("RSVP receipt and preserved guest form", () => {
     expect(api.submit).not.toHaveBeenCalled();
   });
   it("keeps normal fields/count/message, locks rapid clicks and retains calendar options after attendance", async () => {
-    let finish: ((value: { ok: boolean; rsvpId: string; duplicate: boolean }) => void) | undefined;
+    let finish: ((value: { ok: boolean; rsvpId: string; duplicate: boolean; oneTime: boolean }) => void) | undefined;
     api.submit.mockImplementation(() => new Promise(resolve => { finish = resolve; }));
     render(<PublicInvitationPage inv={invitation} />); open();
     const tx = invitationTexts.sq;
@@ -54,8 +54,8 @@ describe("RSVP receipt and preserved guest form", () => {
     const form = screen.getByRole("button", { name: tx.send }).closest("form")!;
     fireEvent.submit(form); fireEvent.submit(form);
     expect(api.submit).toHaveBeenCalledTimes(1);
-    expect(api.submit).toHaveBeenCalledWith({ data: { invitation_id: invitation.id, guest_name: "Enes Smaili", attending: true, guest_count: 2, note: "Personal message" } });
-    await act(async () => finish?.({ ok: true, rsvpId: "reply-id", duplicate: false }));
+    expect(api.submit).toHaveBeenCalledWith({ data: { invitation_id: invitation.id, guest_name: "Enes Smaili", attending: true, guest_count: 2, note: "Personal message", update: false } });
+    await act(async () => finish?.({ ok: true, rsvpId: "reply-id", duplicate: false, oneTime: true }));
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.getByTestId("calendar-options")).toBeVisible();
     expect(screen.getByRole("heading", { name: rsvpReceiptTexts.sq.title })).toBeVisible();

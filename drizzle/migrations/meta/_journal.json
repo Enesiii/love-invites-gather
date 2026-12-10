@@ -169,6 +169,13 @@
       "when": 1796927014090,
       "tag": "0023_rsvp_browser_duplicate_protection",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796929366769,
+      "tag": "0024_rsvp_one_time_setting",
+      "breakpoints": true
     }
   ]
 }

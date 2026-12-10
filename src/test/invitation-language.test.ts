@@ -3,7 +3,7 @@ import { invitationLanguage, invitationLanguageSchema } from "@/lib/invitation-l
 
 const db = vi.hoisted(() => ({ from: vi.fn(), insert: vi.fn(), upsert: vi.fn(), update: vi.fn(), select: vi.fn(), eq: vi.fn(), is: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() }));
 vi.mock("@/lib/rsvp-browser.server", () => ({
-  protectRsvpRequest: vi.fn(), requireOpenRsvpInvitation: async () => db,
+  protectRsvpRequest: vi.fn(), requireOpenRsvpInvitation: async () => ({ db, oneTime: true }),
   readRsvpBrowserToken: () => "a".repeat(64), rsvpTokenHash: async () => "b".repeat(64),
   writeRsvpBrowserToken: vi.fn(),
 }));
@@ -66,7 +66,7 @@ describe("saved invitation language rules", () => {
  });
  it.each(["sq", "sr", "tr", "en"] as const)("keeps RSVP submission unchanged for a %s invitation", async language => {
   db.maybeSingle.mockResolvedValue({ data: { id: token, language, activated_at: "2026-12-04T08:00:00Z", closed_at: null, archived_at: null, event_date: "2099-02-19", status: "paid" }, error: null });
-  await expect(submitRsvp({ data: { invitation_id: token, guest_name: "Custom guest", attending: true, guest_count: 3, note: "Custom note" } })).resolves.toEqual({ ok: true, rsvpId: token, duplicate: false });
+  await expect(submitRsvp({ data: { invitation_id: token, guest_name: "Custom guest", attending: true, guest_count: 3, note: "Custom note" } })).resolves.toEqual({ ok: true, rsvpId: token, duplicate: false, updated: false, oneTime: true });
   expect(db.upsert).toHaveBeenCalledWith({ invitation_id: token, browser_token_hash: "b".repeat(64), guest_name: "Custom guest", attending: true, guest_count: 3, note: "Custom note", approval: "pending" }, { onConflict: "invitation_id,browser_token_hash", ignoreDuplicates: true });
   expect(db.update).not.toHaveBeenCalled();
  });

@@ -26,11 +26,13 @@ type Reply = { id: string; invitation_id: string; browser_token_hash: string; gu
 let rows: Map<string, Reply>;
 let failWrite: boolean;
 let inactive: boolean;
+let oneTime: boolean;
+let inserts: unknown[];
 const input = (invitation_id = id) => ({ data: { invitation_id, guest_name: "Enes Smaili", attending: true, guest_count: 2, note: "Ju faleminderit" } });
 
 beforeEach(() => {
   vi.stubGlobal("crypto", webcrypto);
-  vi.clearAllMocks(); mocks.cookies.clear(); rows = new Map(); failWrite = false; inactive = false;
+  vi.clearAllMocks(); mocks.cookies.clear(); rows = new Map(); failWrite = false; inactive = false; oneTime = true; inserts = [];
   mocks.header.mockReturnValue("https://ftesa-jone.com");
   mocks.setCookie.mockImplementation((name: string, value: string) => mocks.cookies.set(name, value));
   mocks.from.mockImplementation((table: string) => {
@@ -39,8 +41,16 @@ beforeEach(() => {
     const query = {
       eq: (key: string, value: string) => { filters[key] = value; return query; },
       is: () => query,
+      insert: (data: unknown) => { inserts.push(data); return { select: () => ({ single: async () => ({ data: { id: `new-${inserts.length}` }, error: null }) }) }; },
+      update: (data: Partial<Reply>) => { payload = undefined; (query as { patch?: Partial<Reply> }).patch = data; return query; },
       upsert: (data: Reply, options: unknown) => { payload = data; mocks.writes(data, options); return query; },
       select: () => {
+        const patch = (query as { patch?: Partial<Reply> }).patch;
+        if (patch) {
+          const row = rows.get(`${filters["invitation_id"]}:${filters["browser_token_hash"]}`);
+          if (row) Object.assign(row, patch);
+          return Promise.resolve({ data: row ? [{ id: row.id }] : [], error: null });
+        }
         if (!payload) return query;
         if (failWrite) return Promise.resolve({ data: null, error: { message: "failure" } });
         const key = `${payload.invitation_id}:${payload.browser_token_hash}`;
@@ -50,7 +60,7 @@ beforeEach(() => {
         return Promise.resolve({ data: [{ id: record.id }], error: null });
       },
       maybeSingle: async () => {
-        if (table === "invitations") return { data: inactive ? null : { id: filters["id"], activated_at: "2026-01-01", archived_at: null, closed_at: null, event_date: "2099-06-15" }, error: null };
+        if (table === "invitations") return { data: inactive ? null : { id: filters["id"], activated_at: "2026-01-01", archived_at: null, closed_at: null, event_date: "2099-06-15", rsvp_one_time: oneTime }, error: null };
         if (table === "payment_orders") return { data: { status: "paid" }, error: null };
         const row = rows.get(`${filters["invitation_id"]}:${filters["browser_token_hash"]}`);
         return { data: row ? { id: row.id } : null, error: null };
@@ -62,7 +72,7 @@ beforeEach(() => {
 
 describe("invitation-specific browser RSVP protection (isolated storage)", () => {
   it("prepares an anonymous secure session cookie, saves count and message, then retains the receipt", async () => {
-    expect(await getRsvpBrowserStatus({ data: { id } })).toEqual({ recorded: false });
+    expect(await getRsvpBrowserStatus({ data: { id } })).toEqual({ recorded: false, oneTime: true });
     const token = readRsvpBrowserToken(id)!;
     expect(token).toMatch(/^[0-9a-f]{64}$/);
     expect(token).not.toContain("Enes");
@@ -73,7 +83,7 @@ describe("invitation-specific browser RSVP protection (isolated storage)", () =>
     expect([...rows.values()][0]?.browser_token_hash).toBe(await rsvpTokenHash(token));
     expect([...rows.values()][0]?.browser_token_hash).not.toBe(token);
     expect(mocks.setCookie).toHaveBeenLastCalledWith(rsvpCookieName(id), token, expect.objectContaining({ maxAge: 31536000 }));
-    expect(await getRsvpBrowserStatus({ data: { id } })).toEqual({ recorded: true });
+    expect(await getRsvpBrowserStatus({ data: { id } })).toEqual({ recorded: true, oneTime: true });
     expect(mocks.notify).toHaveBeenCalledExactlyOnceWith(result.rsvpId);
   });
   it("does not insert or overwrite a second response even with a different name", async () => {
@@ -97,7 +107,7 @@ describe("invitation-specific browser RSVP protection (isolated storage)", () =>
   });
   it("permits another invitation on the same browser with a separate cookie", async () => {
     await getRsvpBrowserStatus({ data: { id } }); await submitRsvp(input());
-    expect(await getRsvpBrowserStatus({ data: { id: other } })).toEqual({ recorded: false });
+    expect(await getRsvpBrowserStatus({ data: { id: other } })).toEqual({ recorded: false, oneTime: true });
     expect(readRsvpBrowserToken(id)).not.toBe(readRsvpBrowserToken(other));
     expect((await submitRsvp(input(other))).duplicate).toBe(false);
     expect(rows.size).toBe(2);
@@ -116,7 +126,7 @@ describe("invitation-specific browser RSVP protection (isolated storage)", () =>
   it("does not mark failed saves successful and allows a retry", async () => {
     await getRsvpBrowserStatus({ data: { id } }); failWrite = true;
     await expect(submitRsvp(input())).rejects.toThrow();
-    expect(await getRsvpBrowserStatus({ data: { id } })).toEqual({ recorded: false });
+    expect(await getRsvpBrowserStatus({ data: { id } })).toEqual({ recorded: false, oneTime: true });
     failWrite = false;
     expect((await submitRsvp(input())).duplicate).toBe(false);
   });
@@ -131,8 +141,25 @@ describe("invitation-specific browser RSVP protection (isolated storage)", () =>
   it("supports accepted recognition limits after cookies are deleted", async () => {
     await getRsvpBrowserStatus({ data: { id } }); await submitRsvp(input());
     mocks.cookies.clear();
-    expect(await getRsvpBrowserStatus({ data: { id } })).toEqual({ recorded: false });
+    expect(await getRsvpBrowserStatus({ data: { id } })).toEqual({ recorded: false, oneTime: true });
     expect((await submitRsvp(input())).duplicate).toBe(false);
     expect(rows.size).toBe(2);
+  });
+  it("ON: lets the same browser update its existing response without a new record", async () => {
+    await getRsvpBrowserStatus({ data: { id } }); await submitRsvp(input());
+    const changed = await submitRsvp({ data: { ...input().data, guest_count: 4, update: true } });
+    expect(changed.updated).toBe(true);
+    expect(rows.size).toBe(1);
+    expect([...rows.values()][0]).toMatchObject({ guest_count: 4 });
+    expect(mocks.notify).toHaveBeenCalledTimes(1);
+  });
+  it("OFF (default): repeated submissions are all saved without cookies", async () => {
+    oneTime = false;
+    expect(await getRsvpBrowserStatus({ data: { id } })).toEqual({ recorded: false, oneTime: false });
+    await submitRsvp(input()); await submitRsvp(input());
+    expect(inserts).toHaveLength(2);
+    expect(inserts[0]).not.toHaveProperty("browser_token_hash");
+    expect(mocks.setCookie).not.toHaveBeenCalled();
+    expect(mocks.notify).toHaveBeenCalledTimes(2);
   });
 });

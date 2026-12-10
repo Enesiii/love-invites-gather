@@ -42,6 +42,7 @@ function InviteContent({ inv }: { inv: PublicInvitation }) {
   const [browserStatus, setBrowserStatus] = useState<"checking" | "ready" | "recorded" | "error">("checking");
   const [checkAttempt, setCheckAttempt] = useState(0);
   const submitting = useRef(false);
+  const [editing, setEditing] = useState(false);
   const [rsvpId, setRsvpId] = useState<string | null>(null);
   const [opened, setOpened] = useState(false);
   useEffect(() => {
@@ -80,9 +81,12 @@ function InviteContent({ inv }: { inv: PublicInvitation }) {
     setBusy(true);
     try {
       const res = await submit({
-        data: { invitation_id: inv.id, guest_name: name, attending, guest_count: count, note },
+        data: { invitation_id: inv.id, guest_name: name, attending, guest_count: count, note, update: editing },
       });
-      setBrowserStatus("recorded");
+      setEditing(false);
+      // Setting off: guests may answer again, as before.
+      setBrowserStatus(res.oneTime === false ? "ready" : "recorded");
+      if (!res.oneTime) toast.success(receipt.title);
       if (attending && !res.duplicate && res.rsvpId) setRsvpId(res.rsvpId);
     } catch (err) {
       toast.error(guest.error);
@@ -110,6 +114,7 @@ function InviteContent({ inv }: { inv: PublicInvitation }) {
               <div role="status" className="mt-4 space-y-2 text-center">
                 <h3 className="font-display text-2xl">{receipt.title}</h3>
                 <p className="text-muted-foreground">{receipt.description}</p>
+                <Button type="button" variant="outline" onClick={() => { setEditing(true); setRsvpId(null); setBrowserStatus("ready"); }}>{receipt.update}</Button>
               </div>
               {rsvpId && (
               <RsvpConfirmation inv={inv} rsvpId={rsvpId} onClose={() => setRsvpId(null)} />

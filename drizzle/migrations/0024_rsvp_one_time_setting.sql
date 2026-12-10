@@ -1,0 +1,2 @@
+ALTER TABLE public.invitations ADD COLUMN rsvp_one_time boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.invitations.rsvp_one_time IS 'Owner setting: when true, one RSVP per browser (updates allowed); default off.';

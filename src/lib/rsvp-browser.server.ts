@@ -12,12 +12,12 @@ export function protectRsvpRequest() {
 
 export async function requireOpenRsvpInvitation(id: string) {
   const inv = await supabaseAdmin.from("invitations")
-    .select("id, closed_at, activated_at, archived_at, event_date")
+    .select("id, closed_at, activated_at, archived_at, event_date, rsvp_one_time")
     .eq("id", id).is("archived_at", null).maybeSingle();
   if (inv.error || !inv.data) throw new Error("Ftesa nuk u gjet.");
   const order = await supabaseAdmin.from("payment_orders").select("status").eq("invitation_id", id).maybeSingle();
   if (order.error || !isPublicInvitation(inv.data, order.data?.status ?? null)) throw new Error("Ftesa nuk u gjet.");
-  return supabaseAdmin;
+  return { db: supabaseAdmin, oneTime: inv.data.rsvp_one_time === true };
 }
 
 export function readRsvpBrowserToken(id: string) {

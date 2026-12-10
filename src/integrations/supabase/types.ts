@@ -252,6 +252,7 @@ export type Database = {
           partner_two: string
           public_number: string | null
           revision: number
+          rsvp_one_time: boolean
           theme: string
           venue: string
         }
@@ -286,6 +287,7 @@ export type Database = {
           partner_two: string
           public_number?: string | null
           revision?: number
+          rsvp_one_time?: boolean
           theme?: string
           venue: string
         }
@@ -319,6 +321,7 @@ export type Database = {
           partner_two?: string
           public_number?: string | null
           revision?: number
+          rsvp_one_time?: boolean
           theme?: string
           venue?: string
         }
