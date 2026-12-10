@@ -153,16 +153,16 @@ describe("archive, deletion and numbering rules", () => {
       p_note: "Restore",
     });
   });
-  it("any archived invitation without paid history is eligible for deletion", () => {
+  it("any archived invitation, paid or not, is eligible for deletion", () => {
     expect(canPermanentlyDelete({ is_test: true, archived_at: "date" }, [])).toBe(true);
     expect(canPermanentlyDelete({ is_test: false, archived_at: "date" }, [])).toBe(true);
-    expect(canPermanentlyDelete({ is_test: false, archived_at: "date" }, [{ status: "paid", paid_at: null }])).toBe(false);
+    expect(canPermanentlyDelete({ is_test: false, archived_at: "date" }, [{ status: "paid", paid_at: null }])).toBe(true);
     expect(canPermanentlyDelete({ is_test: true, archived_at: null }, [])).toBe(false);
     expect(
       canPermanentlyDelete({ is_test: true, archived_at: "date" }, [
         { status: "cancelled", paid_at: "date" },
       ]),
-    ).toBe(false);
+    ).toBe(true);
   });
   it("requires literal confirmation for bulk deletion", async () => {
     expect(() =>
