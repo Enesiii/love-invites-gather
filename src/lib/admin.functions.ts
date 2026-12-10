@@ -207,7 +207,7 @@ export const archiveAdminInvitations = createServerFn({ method: "POST" })
 
 export const deleteAdminTestInvitations = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
-    adminBulkSchema.extend({ confirmation: z.literal("DELETE TEST INVITATIONS") }).parse(input),
+    adminBulkSchema.extend({ confirmation: z.literal("DELETE INVITATIONS") }).parse(input),
   )
   .handler(async ({ data }) => {
     const { authorizedAdmin } = await import("@/lib/admin.server");
@@ -219,7 +219,7 @@ export const deleteAdminTestInvitations = createServerFn({ method: "POST" })
     });
     if (result.error)
       throw new Error(
-        "Fshirja lejohet vetëm për ftesa testuese të arkivuara pa histori pagesash të konfirmuara.",
+        "Fshirja lejohet vetëm për ftesa të arkivuara pa pagesa të konfirmuara.",
       );
     return { count: result.data };
   });

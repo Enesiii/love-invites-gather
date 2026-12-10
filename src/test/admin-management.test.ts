@@ -153,9 +153,10 @@ describe("archive, deletion and numbering rules", () => {
       p_note: "Restore",
     });
   });
-  it("only archived tests without paid history are eligible for deletion", () => {
+  it("any archived invitation without paid history is eligible for deletion", () => {
     expect(canPermanentlyDelete({ is_test: true, archived_at: "date" }, [])).toBe(true);
-    expect(canPermanentlyDelete({ is_test: false, archived_at: "date" }, [])).toBe(false);
+    expect(canPermanentlyDelete({ is_test: false, archived_at: "date" }, [])).toBe(true);
+    expect(canPermanentlyDelete({ is_test: false, archived_at: "date" }, [{ status: "paid", paid_at: null }])).toBe(false);
     expect(canPermanentlyDelete({ is_test: true, archived_at: null }, [])).toBe(false);
     expect(
       canPermanentlyDelete({ is_test: true, archived_at: "date" }, [
@@ -211,7 +212,7 @@ describe("administrator authorization", () => {
     () => archiveAdminInvitations({ data: { key: "invalid", ids: [id], restore: false } }),
     () =>
       deleteAdminTestInvitations({
-        data: { key: "invalid", ids: [id], confirmation: "DELETE TEST INVITATIONS" },
+        data: { key: "invalid", ids: [id], confirmation: "DELETE INVITATIONS" },
       }),
     () =>
       setAdminNextNumber({

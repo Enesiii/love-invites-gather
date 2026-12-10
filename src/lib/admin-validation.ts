@@ -98,7 +98,7 @@ export function canPermanentlyDelete(
   orders: { status: string; paid_at: string | null }[],
 ) {
   return (
-    inv.is_test && !!inv.archived_at && !orders.some((o) => o.status === "paid" || !!o.paid_at)
+    !!inv.archived_at && !orders.some((o) => o.status === "paid" || !!o.paid_at)
   );
 }
 export function nextNumberIsSafe(next: number, reserved: number) {

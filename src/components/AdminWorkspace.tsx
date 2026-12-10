@@ -158,7 +158,6 @@ export function AdminWorkspace({ credential }: { credential: string }) {
     picked.length > 0 &&
     picked.every(
       (i) =>
-        i.is_test &&
         i.archived_at &&
         !data.orders.some((o) => o.invitation_id === i.id && (o.paid_at || o.status === "paid")),
     );
@@ -294,7 +293,7 @@ export function AdminWorkspace({ credential }: { credential: string }) {
                   disabled={!canDelete || busy}
                   onClick={() => setConfirming("delete")}
                 >
-                  Fshij testet përgjithmonë
+                  Fshij përgjithmonë
                 </Button>
               )}
             </div>
@@ -443,14 +442,14 @@ export function AdminWorkspace({ credential }: { credential: string }) {
           <DialogHeader>
             <DialogTitle>
               {confirming === "delete"
-                ? "Fshirje e përhershme e testeve"
+                ? "Fshirje e përhershme e ftesave"
                 : confirming === "restore"
                   ? "Rikthe ftesat"
                   : "Arkivo ftesat"}
             </DialogTitle>
             <DialogDescription>
               {selected.length} ftesa. Arkivimi i fsheh nga publiku, pa fshirë të dhënat. Fshirja e
-              testeve heq përgjigjet, abonimet, mediat dhe porositë e papaguara të lidhura;
+              përhershme heq përgjigjet, abonimet, mediat dhe porositë e papaguara të lidhura;
               historiku dhe numrat e rezervuar ruhen. Pagesat e konfirmuara janë të mbrojtura.
             </DialogDescription>
           </DialogHeader>
@@ -478,7 +477,7 @@ export function AdminWorkspace({ credential }: { credential: string }) {
           />
           {confirming === "delete" && (
             <>
-              <Label htmlFor="delete-confirm">Shkruani DELETE TEST INVITATIONS</Label>
+              <Label htmlFor="delete-confirm">Shkruani DELETE INVITATIONS</Label>
               <Input
                 id="delete-confirm"
                 value={confirmation}
@@ -492,7 +491,7 @@ export function AdminWorkspace({ credential }: { credential: string }) {
               !impact.data ||
               impact.isFetching ||
               impact.isError ||
-              (confirming === "delete" && confirmation !== "DELETE TEST INVITATIONS")
+              (confirming === "delete" && confirmation !== "DELETE INVITATIONS")
             }
             variant={confirming === "delete" ? "destructive" : "default"}
             onClick={async () => {
@@ -503,7 +502,7 @@ export function AdminWorkspace({ credential }: { credential: string }) {
                       key: credential,
                       ids: selected,
                       note,
-                      confirmation: "DELETE TEST INVITATIONS",
+                      confirmation: "DELETE INVITATIONS",
                     },
                   });
                 else
