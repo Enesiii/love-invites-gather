@@ -94,6 +94,12 @@ export const submitRsvp = createServerFn({ method: "POST" })
       console.error("submitRsvp failed", error);
       throw new Error("Përgjigja nuk u ruajt. Provoni përsëri.");
     }
+    try {
+      const { notifyOwnerOfRsvp } = await import("@/lib/owner-push.server");
+      await notifyOwnerOfRsvp(row.id);
+    } catch (e) {
+      console.error("owner RSVP notification failed", e);
+    }
     return { ok: true, rsvpId: row.id };
   });
 

@@ -367,6 +367,42 @@ export type Database = {
         }
         Relationships: []
       }
+      owner_push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          invitation_id: string
+          p256dh: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          invitation_id: string
+          p256dh: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          invitation_id?: string
+          p256dh?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "owner_push_subscriptions_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "invitations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payment_audit_log: {
         Row: {
           actor: string

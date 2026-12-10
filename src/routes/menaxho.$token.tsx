@@ -1,3 +1,4 @@
+import { OwnerNotifications } from "@/components/OwnerNotifications";
 import { invitationUrl } from "@/lib/invitation-url";
 import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { LANGUAGE_NAMES, invitationLanguage } from "@/lib/invitation-language";
@@ -510,6 +511,8 @@ function Manage() {
               </div>
             </div>
           </section>
+
+          <OwnerNotifications token={token} />
 
           <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
