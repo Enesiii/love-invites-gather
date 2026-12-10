@@ -13,7 +13,7 @@ type GuestText = {
 };
 export const invitationTexts: Record<Lang, GuestText> = {
  sq: {
-  heading: "Ju ftojmë në dasmën tonë", families: "Së bashku me familjet tona", celebrate: "ju ftojnë të festoni dasmën", marry: "Ne martohemi", name: "Emri", and: "dhe", day: "Dita", month: "Muaji", time: "Ora", date: "Data e dasmës", love: "Me dashuri & gëzim", photo: "Fotoja juaj këtu",
+  heading: "Ju ftojmë në dasmën tonë", families: "Së bashku me familjet tona", celebrate: "ju ftojnë të festoni dasmën", marry: "Ne martohemi", name: "Emri", and: "dhe", day: "Dita", month: "Muaji", time: "Ora", date: "Data e dasmës", love: "Me dashuri dhe gëzim", photo: "Fotoja juaj këtu",
   dedication: "Me dashuri, për ju", invited: "Jeni të ftuar", open: "Hap ftesën", opening: "Me shumë dashuri…", countdown: "Deri në dasmën tonë", units: ["Ditë","Orë","Minuta","Sekonda"],
   rsvpTitle: "A do të jeni me ne?", guestName: "Emri juaj", yes: "Do të vij", no: "Nuk mund të vij", count: "Sa persona (përfshirë ju)?", note: "Mesazh (opsional)", send: "Dërgo përgjigjen", sending: "Duke dërguar…", thanks: "Faleminderit! Përgjigjja juaj u ruajt — ju presim me shumë gëzim.", sorry: "Faleminderit që na njoftuat. Do të ndiejmë mungesën tuaj.", enterName: "Shkruani emrin tuaj.", chooseAttend: "Zgjidhni nëse do të vini.", error: "Përgjigjja nuk u ruajt. Provoni përsëri.", footer: "Ftesa u krijua me dashuri nga Ftesa Jonë.", closed: "Ftesa ka përfunduar", closedDesc: "Faleminderit që ndatë me ne këtë ditë të veçantë. Kjo ftesë nuk pranon më përgjigje.",
   music: {play:"Luaj muzikën",stop:"Ndalo muzikën",failed:"Muzika nuk u hap — provo sërish"},
