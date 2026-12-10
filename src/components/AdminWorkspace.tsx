@@ -156,11 +156,7 @@ export function AdminWorkspace({ credential }: { credential: string }) {
   const picked = data.invitations.filter((i) => selected.includes(i.id));
   const canDelete =
     picked.length > 0 &&
-    picked.every(
-      (i) =>
-        i.archived_at &&
-        !data.orders.some((o) => o.invitation_id === i.id && (o.paid_at || o.status === "paid")),
-    );
+    picked.every((i) => !!i.archived_at);
   const tabs = [
     ["dashboard", "Përmbledhja"],
     ["invitations", "Ftesat"],
