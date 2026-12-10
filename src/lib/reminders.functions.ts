@@ -1,3 +1,5 @@
+import { adminReminderSchedule } from "@/lib/admin-reminder-schedule";
+import { setResponseHeader } from "@tanstack/react-start/server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -7,6 +9,7 @@ async function getAdmin() {
 }
 
 function checkKey(key: string) {
+  setResponseHeader("Cache-Control", "no-store");
   const expected = process.env["ADMIN_KEY"]?.trim();
   if (!expected || expected.length < 8 || key.trim() !== expected) {
     throw new Error("Kodi i administrimit nuk është i saktë.");
@@ -46,11 +49,11 @@ export const savePushSubscription = createServerFn({ method: "POST" })
     const supabaseAdmin = await getAdmin();
     const { data: rsvp } = await supabaseAdmin
       .from("rsvps")
-      .select("id, invitation_id, attending, invitations(activated_at, closed_at, event_date)")
+      .select("id, invitation_id, attending, invitations(activated_at, closed_at, event_date, archived_at)")
       .eq("id", data.rsvpId)
       .maybeSingle();
-    const inv = rsvp?.invitations as { activated_at: string | null; closed_at: string | null; event_date: string } | null;
-    if (!rsvp || !rsvp.attending || !inv?.activated_at || inv.closed_at) {
+    const inv = rsvp?.invitations as { activated_at: string | null; closed_at: string | null; archived_at: string | null; event_date: string } | null;
+    if (!rsvp || !rsvp.attending || !inv?.activated_at || inv.closed_at || inv.archived_at) {
       throw new Error("Abonimi nuk u ruajt.");
     }
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date());
@@ -137,7 +140,17 @@ export const getReminderStats = createServerFn({ method: "POST" })
       .select("push_enabled")
       .eq("id", true)
       .maybeSingle();
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Belgrade" }).format(new Date());
+    const subscriptions = await supabaseAdmin.from("push_subscriptions").select("id,invitation_id,invitations!inner(partner_one,partner_two,event_date,archived_at,closed_at,activated_at),rsvps!inner(attending,approval)").eq("rsvps.attending",true).eq("rsvps.approval","approved").is("invitations.archived_at",null).is("invitations.closed_at",null).not("invitations.activated_at","is",null).gte("invitations.event_date",today).order("id").limit(100);
+    if (subscriptions.error) throw new Error("Kujtesat e ardhshme nuk u ngarkuan.");
+    const history = await supabaseAdmin.from("reminder_notifications").select("subscription_id,kind").in("subscription_id",(subscriptions.data??[]).map(s=>s.id));
+    if (history.error) throw new Error("Historiku i kujtesave nuk u ngarkua.");
+    const scheduled = (subscriptions.data??[]).flatMap(sub => {
+      const inv = sub.invitations;
+      return adminReminderSchedule(inv.event_date,sub.id,history.data??[],today).map(item=>({...item,id:`${sub.id}/${item.kind}`,couple:[inv.partner_one,inv.partner_two].filter(Boolean).join(" & ")}));
+    }).sort((a,b)=>a.date.localeCompare(b.date));
     return {
+      scheduled,
       confirmedGuests,
       calendarAdds,
       pushSubscriptions,

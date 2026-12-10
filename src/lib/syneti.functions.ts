@@ -1,3 +1,4 @@
+import { setResponseHeader } from "@tanstack/react-start/server";
 import { invitationLanguageSchema } from "@/lib/invitation-language";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -11,6 +12,7 @@ async function getAdmin() {
 }
 
 function checkKey(key: string) {
+  setResponseHeader("Cache-Control", "no-store");
   const expected = process.env["ADMIN_KEY"]?.trim();
   if (!expected || expected.length < 8 || key.trim() !== expected) {
     throw new Error("Kodi i administrimit nuk është i saktë.");
@@ -42,6 +44,8 @@ const createSchema = z.object({
 export const createSynetiInvitation = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => createSchema.parse(input))
   .handler(async ({ data }) => {
+    const { assertTemplateAvailable } = await import("@/lib/admin.server");
+    await assertTemplateAvailable(data.theme);
     const supabase = await getAdmin();
     const { readSynetiPackages } = await import("@/lib/syneti.server");
     const pkgs = await readSynetiPackages(supabase);

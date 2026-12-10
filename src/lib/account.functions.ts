@@ -11,6 +11,7 @@ export const listMyInvitations = createServerFn({ method: "GET" })
       .from("invitations")
       .select("id, partner_one, partner_two, event_date, venue, theme, manage_token")
       .eq("owner_id", context.userId)
+      .is("archived_at", null)
       .order("event_date", { ascending: true });
     return data ?? [];
   });
@@ -25,6 +26,7 @@ export const claimInvitation = createServerFn({ method: "POST" })
       .from("invitations")
       .select("id, owner_id")
       .eq("manage_token", data.token)
+      .is("archived_at", null)
       .maybeSingle();
     if (!inv) throw new Error("Ftesa nuk u gjet.");
     if (inv.owner_id && inv.owner_id !== context.userId) {
@@ -48,6 +50,7 @@ export const getOwnership = createServerFn({ method: "POST" })
       .from("invitations")
       .select("owner_id")
       .eq("manage_token", data.token)
+      .is("archived_at", null)
       .maybeSingle();
     return { mine: !!inv && inv.owner_id === context.userId, owned: !!inv?.owner_id };
   });

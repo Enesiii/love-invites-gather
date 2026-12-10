@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { invitationLanguage, invitationLanguageSchema } from "@/lib/invitation-language";
 
-const db = vi.hoisted(() => ({ from: vi.fn(), insert: vi.fn(), update: vi.fn(), select: vi.fn(), eq: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() }));
+const db = vi.hoisted(() => ({ from: vi.fn(), insert: vi.fn(), update: vi.fn(), select: vi.fn(), eq: vi.fn(), is: vi.fn(), single: vi.fn(), maybeSingle: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({
     handler: (handler: () => unknown) => handler,
@@ -9,6 +9,7 @@ vi.mock("@tanstack/react-start", () => ({
   }),
 }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: db }));
+vi.mock("@/lib/admin.server", () => ({ assertTemplateAvailable: async () => {} }));
 vi.mock("@/lib/kanagjegji.server", () => ({ readKanaPackages: async () => [] }));
 vi.mock("@/lib/syneti.server", () => ({ readSynetiPackages: async () => [] }));
 import { createInvitation, submitRsvp, updateInvitation } from "@/lib/invitations.functions";
@@ -21,7 +22,7 @@ const shared = { event_date: "2099-02-19", event_time: "17:00", venue: "Custom v
 describe("saved invitation language rules", () => {
  beforeEach(() => {
   vi.clearAllMocks();
-  for (const fn of [db.from, db.insert, db.update, db.select, db.eq]) fn.mockReturnValue(db);
+  for (const fn of [db.from, db.insert, db.update, db.select, db.eq, db.is]) fn.mockReturnValue(db);
   db.single.mockResolvedValue({ data: { id: token, manage_token: token, category: "wedding", theme: "rose" }, error: null });
   db.maybeSingle.mockResolvedValue({ data: { id: token }, error: null });
  });

@@ -1,3 +1,4 @@
+import { setResponseHeader } from "@tanstack/react-start/server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { ORDER_STATUSES, orderSchema } from "./order-validation";
@@ -28,6 +29,7 @@ export const submitOrderRequest = createServerFn({ method: "POST" })
   });
 
 function checkKey(key: string) {
+  setResponseHeader("Cache-Control", "no-store");
   const expected = process.env["ADMIN_KEY"]?.trim();
   if (!expected || expected.length < 8 || key.trim() !== expected) {
     throw new Error("Kodi i administrimit nuk është i saktë.");
@@ -69,26 +71,8 @@ export const deleteAdminInvitation = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     checkKey(data.key);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error: fetchError } = await supabaseAdmin
-      .from("invitations")
-      .select("id, cover_path")
-      .eq("id", data.id)
-      .single();
-    if (fetchError || !row) throw new Error("Ftesa nuk u gjet.");
-    const { data: photos } = await supabaseAdmin
-      .from("event_photos")
-      .select("path")
-      .eq("invitation_id", data.id);
-    const paths = [...(row.cover_path ? [row.cover_path] : []), ...(photos ?? []).map((p) => p.path)];
-    if (paths.length) {
-      const { error: storageError } = await supabaseAdmin.storage.from("event-photos").remove(paths);
-      if (storageError) console.error("deleteAdminInvitation storage cleanup failed", storageError);
-    }
-    const { error } = await supabaseAdmin.from("invitations").delete().eq("id", data.id);
-    if (error) {
-      console.error("deleteAdminInvitation failed", error);
-      throw new Error("Ftesa nuk u fshi. Provoni përsëri.");
-    }
+    const { error } = await supabaseAdmin.rpc("admin_delete_test_invitations", { p_ids: [data.id], p_confirm: "DELETE TEST INVITATIONS", p_note: "Legacy admin deletion" });
+    if (error) throw new Error("Arkivoni ftesën testuese para fshirjes. Ftesat me pagesa të konfirmuara janë të mbrojtura.");
     return { ok: true };
   });
 

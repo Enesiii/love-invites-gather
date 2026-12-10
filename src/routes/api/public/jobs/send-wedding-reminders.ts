@@ -43,7 +43,8 @@ export const Route = createFileRoute("/api/public/jobs/send-wedding-reminders")(
             .select("id, language, category, partner_one, partner_two")
             .eq("event_date", target.date)
             .not("activated_at", "is", null)
-            .is("closed_at", null);
+            .is("closed_at", null)
+            .is("archived_at", null);
 
           for (const inv of invitations ?? []) {
             const { data: subs } = await supabaseAdmin

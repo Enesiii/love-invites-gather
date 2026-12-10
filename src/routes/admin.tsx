@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { z } from "zod";
+import { AdminWorkspace } from "@/components/AdminWorkspace";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -6,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { BellRing, Copy, ExternalLink, LogOut, RefreshCw, Trash2 } from "lucide-react";
-import { deleteAdminInvitation, deleteAdminOrderRequest, listAdminInvitations, listOrderRequests, updateOrderStatus } from "@/lib/orders.functions";
+import { deleteAdminOrderRequest, listOrderRequests, updateOrderStatus } from "@/lib/orders.functions";
 import { listKanaPackagesAdmin, saveKanaPackage } from "@/lib/kanagjegji.functions";
 import type { KanaPackageRow } from "@/lib/kanagjegji";
 import { listSynetiPackagesAdmin, saveSynetiPackage } from "@/lib/syneti.functions";
@@ -38,6 +40,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/admin")({
+  validateSearch: z.object({ panel: z.string().optional(), q: z.string().optional(), category: z.string().optional(), pkg: z.string().optional(), status: z.string().optional(), test: z.string().optional(), offset: z.number().optional() }),
   head: () => ({
     meta: [
       { title: "Administrimi i ftesave dhe porosive — Ftesa Jonë" },
@@ -53,7 +56,6 @@ export const Route = createFileRoute("/admin")({
 });
 
 type Order = Awaited<ReturnType<typeof listOrderRequests>>[number];
-type Invitation = Awaited<ReturnType<typeof listAdminInvitations>>[number];
 type Status = (typeof ORDER_STATUSES)[number];
 type PaymentOrder = Awaited<ReturnType<typeof listPaymentOrders>>["orders"][number];
 type PaymentStats = Awaited<ReturnType<typeof listPaymentOrders>>["stats"];
@@ -88,8 +90,6 @@ function DeleteRecordButton({ description, disabled, onDelete }: { description: 
 
 function AdminPage() {
   const list = useServerFn(listOrderRequests);
-  const listInvitations = useServerFn(listAdminInvitations);
-  const removeInvitation = useServerFn(deleteAdminInvitation);
   const removeRequest = useServerFn(deleteAdminOrderRequest);
   const removePayment = useServerFn(deleteAdminPaymentOrder);
   const removeReminder = useServerFn(deleteAdminReminder);
@@ -108,7 +108,6 @@ function AdminPage() {
   const saveSyneti = useServerFn(saveSynetiPackage);
   const [key, setKey] = useState("");
   const [orders, setOrders] = useState<Order[] | null>(null);
-  const [invitations, setInvitations] = useState<Invitation[]>([]);
   const [paymentOrders, setPaymentOrders] = useState<PaymentOrder[]>([]);
   const [paymentStats, setPaymentStats] = useState<PaymentStats | null>(null);
   const [settings, setSettings] = useState<PaymentSettings | null>(null);
@@ -116,12 +115,10 @@ function AdminPage() {
   const [kana, setKana] = useState<KanaPackageRow[] | null>(null);
   const [syneti, setSyneti] = useState<SynetiPackageRow[] | null>(null);
   const [view, setView] = useState<"invitations" | "orders" | "payments" | "settings" | "reminders" | "kana" | "syneti">("invitations");
-  const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<Status | "all">("all");
   const [payFilter, setPayFilter] = useState<PaymentOrderStatus | "all">("all");
   const [paySearch, setPaySearch] = useState("");
-  const [invFilter, setInvFilter] = useState<"all" | "wedding" | "kanagjegji" | "syneti">("all");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -147,9 +144,8 @@ function AdminPage() {
     setBusy(true);
     setLoginError(null);
     try {
-      const [orderRows, invitationRows, paymentData, settingsData, reminderData, kanaRows, synetiRows] = await Promise.all([
+      const [orderRows, paymentData, settingsData, reminderData, kanaRows, synetiRows] = await Promise.all([
         list({ data: { key: key.trim() } }),
-        listInvitations({ data: { key: key.trim() } }),
         listPayments({ data: { key: key.trim() } }),
         loadSettings({ data: { key: key.trim() } }),
         loadReminders({ data: { key: key.trim() } }),
@@ -157,7 +153,6 @@ function AdminPage() {
         loadSyneti({ data: { key: key.trim() } }),
       ]);
       setOrders(orderRows);
-      setInvitations(invitationRows);
       setPaymentOrders(paymentData.orders);
       setPaymentStats(paymentData.stats);
       setSettings(settingsData);
@@ -265,37 +260,6 @@ function AdminPage() {
   }
 
   const shown = orders?.filter((o) => filter === "all" || o.status === filter) ?? [];
-  const matchingInvitations = invitations
-    .filter((inv) => invFilter === "all" || (inv.category ?? "wedding") === invFilter)
-    .filter((inv) =>
-      `${inv.partner_one} ${inv.partner_two} ${inv.venue} ${inv.event_date}`
-        .toLocaleLowerCase("sq").includes(search.trim().toLocaleLowerCase("sq")),
-    );
-
-  const coupleName = (inv: Invitation) =>
-    (inv.category ?? "wedding") === "wedding" ? `${inv.partner_one} & ${inv.partner_two}` : inv.partner_one;
-
-  async function copyInvitation(inv: Invitation, privateLink: boolean) {
-    const path = privateLink ? `/menaxho/${inv.manage_token}` : `/ftesa/${inv.id}`;
-    try {
-      await navigator.clipboard.writeText(new URL(path, window.location.origin).href);
-      toast.success(privateLink ? "Linku privat i panelit u kopjua." : "Linku i ftesës u kopjua.");
-    } catch {
-      toast.error("Linku nuk u kopjua. Hapeni ftesën dhe kopjoni adresën.");
-    }
-  }
-
-  async function deleteInvitation(id: string) {
-    try {
-      await removeInvitation({ data: { key: key.trim(), id } });
-      setInvitations((list) => list.filter((i) => i.id !== id));
-      toast.success("Ftesa u fshi përgjithmonë.");
-      await load();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Gabim.");
-    }
-  }
-
   function exportCsv() {
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const header = ["E dërguar", "Partneri 1", "Partneri 2", "Dasma", "Stili", "Telefoni", "Emaili", "Shënime", "Statusi"];
@@ -342,7 +306,7 @@ function AdminPage() {
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            <Button variant={view === "invitations" ? "default" : "outline"} onClick={() => setView("invitations")}>Ftesat ({invitations.length})</Button>
+            <Button variant={view === "invitations" ? "default" : "outline"} onClick={() => setView("invitations")}>Ftesat</Button>
             <Button variant={view === "payments" ? "default" : "outline"} onClick={() => setView("payments")}>Porositë e pagesave ({paymentOrders.length})</Button>
             <Button variant={view === "orders" ? "default" : "outline"} onClick={() => setView("orders")}>Kërkesat ({orders.length})</Button>
             <Button variant={view === "settings" ? "default" : "outline"} onClick={() => setView("settings")}>Cilësimet e pagesës</Button>
@@ -350,68 +314,10 @@ function AdminPage() {
             <Button variant={view === "kana" ? "default" : "outline"} onClick={() => setView("kana")}>Paketat Kanagjegji</Button>
             <Button variant={view === "syneti" ? "default" : "outline"} onClick={() => setView("syneti")}>Paketa Syneti</Button>
             <Button variant="ghost" disabled={busy} onClick={() => load()}><RefreshCw className="h-4 w-4" />{busy ? "Duke ngarkuar…" : "Rifresko"}</Button>
-            <Button variant="ghost" onClick={() => { setOrders(null); setInvitations([]); setKey(""); setSearch(""); setLoginError(null); setInvFilter("all"); }}><LogOut className="h-4 w-4" />Dil</Button>
+            <Button variant="ghost" onClick={() => { setOrders(null); setKey(""); setLoginError(null); }}><LogOut className="h-4 w-4" />Dil</Button>
           </div>
           {loginError && <p role="alert" className="mt-3 text-sm text-destructive">{loginError}</p>}
-          {view === "invitations" && (
-            <section className="mt-6">
-              <h2 className="font-display text-2xl">Ftesat e klientëve</h2>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {(["all", "wedding", "kanagjegji", "syneti"] as const).map((c) => (
-                  <Button key={c} size="sm" variant={invFilter === c ? "default" : "outline"} onClick={() => setInvFilter(c)}>
-                    {c === "all" ? "Të gjitha" : c === "wedding" ? "Dasmë" : c === "kanagjegji" ? "Kanagjegji" : "Syneti"} (
-                    {c === "all" ? invitations.length : invitations.filter((i) => (i.category ?? "wedding") === c).length})
-                  </Button>
-                ))}
-              </div>
-              <Label htmlFor="invitation-search" className="mt-4 mb-2 block">Kërko çiftin, sallën ose datën</Label>
-              <Input id="invitation-search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Emrat e çiftit…" className="max-w-md" />
-              <div className="mt-5 space-y-3">
-                {matchingInvitations.length === 0 && <p className="text-muted-foreground">{search ? "Nuk u gjet asnjë ftesë." : "Nuk ka ftesa të krijuara."}</p>}
-                {matchingInvitations.map((inv) => (
-                  <article key={inv.id} className="rounded-lg border border-border bg-card p-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="mb-1 flex items-center gap-2 text-xs">
-                          <span className="rounded-full border border-border px-2 py-0.5 uppercase tracking-wider text-muted-foreground">
-                            {CATEGORY_LABELS[(inv.category ?? "wedding") as InvitationCategory]}
-                          </span>
-                        </p>
-                        <Link to="/ftesa/$id" params={{ id: inv.id }} target="_blank" rel="noopener noreferrer" className="font-display text-2xl break-words underline-offset-4 hover:underline">{coupleName(inv)}</Link>
-                        <p className="mt-1 text-sm text-muted-foreground">{formatDate(inv.event_date)} · {inv.event_time} · {inv.venue}</p>
-                        <p className="mt-1 text-xs text-muted-foreground">Krijuar: {formatDateTime(inv.created_at)} · {inv.closed_at ? "Ndërprerë" : "Aktive"}</p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button size="sm" variant="outline" asChild><Link to="/ftesa/$id" params={{ id: inv.id }} target="_blank" rel="noopener noreferrer"><ExternalLink className="h-4 w-4" />Hap ftesën</Link></Button>
-                        <Button size="sm" variant="outline" onClick={() => copyInvitation(inv, false)}><Copy className="h-4 w-4" />Kopjo linkun e ftesës</Button>
-                        <Button size="sm" variant="outline" asChild><Link to="/menaxho/$token" params={{ token: inv.manage_token }} target="_blank" rel="noopener noreferrer">Hap panelin</Link></Button>
-                        <Button size="sm" onClick={() => copyInvitation(inv, true)}><Copy className="h-4 w-4" />Kopjo linkun privat të panelit</Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button size="sm" variant="outline" className="text-destructive hover:text-destructive"><Trash2 className="h-4 w-4" />Fshij</Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Të fshihet ftesa përgjithmonë?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Ftesa "{coupleName(inv)}" do të fshihet përfundimisht së bashku me RSVP-të, fotot e mysafirëve dhe porosinë e pagesës. Kjo nuk mund të zhbëhet.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Anulo</AlertDialogCancel>
-                              <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { void deleteInvitation(inv.id); }}>
-                                Fshij përgjithmonë
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-          )}
+          {view === "invitations" && <AdminWorkspace credential={key.trim()} />}
           {view === "orders" && (
           <>
           <h2 className="mt-6 font-display text-2xl">Kërkesat e porosive</h2>
@@ -537,7 +443,7 @@ function AdminPage() {
                           {(o.status === "cancelled" || o.status === "expired") && (
                             <Button size="sm" variant="outline" onClick={() => onOrderAction(o.id, "reactivate")}>Riaktivizo</Button>
                           )}
-                          <DeleteRecordButton disabled={deleting || busy} description={`Porosia ${o.order_number}, përfshirë regjistrin e pagesës, do të fshihet edhe nëse është e paguar. Shuma €${Number(o.amount)} nuk do të llogaritet më në statistika. Ftesa ruhet, por kyçet deri në një pagesë të re; kjo nuk është rimbursim.`} onDelete={() => { void deleteRecord("payment", o.id); }} />
+                          <DeleteRecordButton disabled={deleting || busy || o.status === "paid" || !!o.paid_at} description={`Porosia ${o.order_number}, do të fshihet vetëm nëse nuk ka histori të pagesës së konfirmuar. Shuma €${Number(o.amount)} nuk do të llogaritet më në statistika. Ftesa ruhet, por kyçet deri në një pagesë të re; kjo nuk është rimbursim.`} onDelete={() => { void deleteRecord("payment", o.id); }} />
                         </div>
                       </div>
                     </article>
@@ -582,6 +488,9 @@ function AdminPage() {
                   {reminders.pushEnabled ? "Aktive — çaktivizo" : "Jo aktive — aktivizo"}
                 </Button>
               </div>
+              <h3 className="mt-6 font-display text-xl">Kujtesat e ardhshme</h3>
+              <p className="text-sm text-muted-foreground">Llogariten nga data aktuale e ftesës; vetëm për mysafirët e aprovuar. Deri në 100 abonime të ardhshme. Njoftimet e provuara më parë nuk përsëriten, edhe kur ndryshon data.</p>
+              <div className="mt-3 space-y-2">{reminders.scheduled.length===0&&<p>Nuk ka kujtesa të ardhshme me abonime të vlefshme.</p>}{reminders.scheduled.map(n=><p key={n.id} className="rounded-lg border p-3">{n.couple} · {n.date} · {n.kind=== "10d" ? "10 ditë" : "3 ditë"} para ngjarjes {reminders.pushEnabled?"":"(push i çaktivizuar)"}</p>)}</div>
               <h3 className="mt-6 font-display text-xl">Historiku i njoftimeve</h3>
               <div className="mt-3 space-y-2">
                 {reminders.recent.length === 0 && (

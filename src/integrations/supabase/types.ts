@@ -660,10 +660,22 @@ export type Database = {
         Args: { p_confirm: string; p_ids: string[]; p_note?: string }
         Returns: number
       }
+      admin_manage_guest: {
+        Args: { p_fields?: Json; p_guest?: string; p_invitation: string }
+        Returns: string
+      }
+      admin_manage_template: {
+        Args: { p_active: boolean; p_theme: string }
+        Returns: boolean
+      }
       admin_numbering_info: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_payment_transition: {
         Args: { p_action: string; p_expires?: string; p_id: string }
         Returns: Json
+      }
+      admin_remove_media: {
+        Args: { p_invitation: string; p_media: string }
+        Returns: boolean
       }
       admin_save_invitation: {
         Args: {
@@ -693,6 +705,18 @@ export type Database = {
           p_revision: number
         }
         Returns: boolean
+      }
+      admin_workspace: {
+        Args: {
+          p_archived?: boolean
+          p_category?: string
+          p_offset?: number
+          p_package?: string
+          p_q?: string
+          p_status?: string
+          p_test?: string
+        }
+        Returns: Json
       }
       delete_admin_payment_order: { Args: { p_id: string }; Returns: boolean }
       delete_admin_reminder_subscription: {

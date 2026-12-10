@@ -20,6 +20,8 @@ const createSchema = z.object({
 export const createInvitation = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => createSchema.parse(input))
   .handler(async ({ data }) => {
+    const { assertTemplateAvailable } = await import("@/lib/admin.server");
+    await assertTemplateAvailable(data.theme);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("invitations")
@@ -51,6 +53,7 @@ export const getInvitation = createServerFn({ method: "GET" })
       .eq("id", data.id)
       // Ftesat e papaguara (activated_at NULL) nuk janë publikisht të arritshme.
       .not("activated_at", "is", null)
+      .is("archived_at", null)
       .maybeSingle();
     if (!row) return null;
     const { cover_path, ...rest } = row;
@@ -89,6 +92,7 @@ export const submitRsvp = createServerFn({ method: "POST" })
       .from("invitations")
       .select("id, closed_at, activated_at")
       .eq("id", data.invitation_id)
+      .is("archived_at", null)
       .maybeSingle();
     if (!inv || !inv.activated_at) throw new Error("Ftesa nuk u gjet.");
     if (inv.closed_at) throw new Error("Kjo ftesë ka përfunduar.");
@@ -122,6 +126,7 @@ export const getManageData = createServerFn({ method: "GET" })
       .from("invitations")
       .select("id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, expected_guests, closed_at, activated_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom")
       .eq("manage_token", data.token)
+      .is("archived_at", null)
       .maybeSingle();
     // Paneli i mysafirëve çkyçet vetëm pasi pagesa të konfirmohet.
     if (!inv || !inv.activated_at) return null;
@@ -173,6 +178,7 @@ async function invitationIdForToken(token: string) {
     .from("invitations")
     .select("id")
     .eq("manage_token", token)
+    .is("archived_at", null)
     .maybeSingle();
   if (!data) throw new Error("Paneli nuk u gjet.");
   return { supabaseAdmin, invitationId: data.id };
@@ -401,6 +407,7 @@ export const uploadGuestMedia = createServerFn({ method: "POST" })
       .from("invitations")
       .select("id, closed_at, activated_at, category")
       .eq("id", data.invitation_id)
+      .is("archived_at", null)
       .maybeSingle();
     if (!inv || !inv.activated_at) throw new Error("Ftesa nuk u gjet.");
     if (inv.closed_at) throw new Error("Kjo ftesë ka përfunduar.");

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), delete: vi.fn(), eq: vi.fn(), select: vi.fn(), maybeSingle: vi.fn() }));
+vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({ inputValidator: (validate: (input: unknown) => unknown) => ({ handler: (handler: (args: { data: unknown }) => unknown) => (args: { data: unknown }) => handler({ data: validate(args.data) }) }) }),
 }));
@@ -27,7 +28,7 @@ describe("admin-only record deletion", () => {
     expect(db.rpc).not.toHaveBeenCalled();
     expect(db.from).not.toHaveBeenCalled();
   });
-  it("allows admin payment deletion without restricting paid orders", async () => {
+  it("delegates eligible payment deletion to the protected database function", async () => {
     await expect(deleteAdminPaymentOrder({ data: { key: "test-admin-only-key", id } })).resolves.toEqual({ ok: true });
     expect(db.rpc).toHaveBeenCalledWith("delete_admin_payment_order", { p_id: id });
   });

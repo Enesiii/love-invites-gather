@@ -1,14 +1,18 @@
 # Roadmap
 
 ## Admin enhancement
-- [x] Inspect database, numbering, storage, authorization, and existing workflows
-- [ ] Add admin editing, live preview, internal notes and immutable identifiers
-- [ ] Add independent invitation numbers, safe counter controls, audit history
-- [ ] Add test labels, archive/restore, guarded bulk deletion and file cleanup
-- [ ] Add dashboard, customer history, RSVP/media review and template controls
-- [ ] Validate authorization, invariants, and mobile/desktop without live test orders
+- [x] Inspect database, numbering, storage, authorization and existing workflows
+- [x] Connect category-specific editing, live preview, cover positioning, internal notes and immutable IDs
+- [x] Connect safe independent numbering controls and private audit history
+- [x] Add test labels, archive/restore, guarded bulk deletion, exact impact counts and retryable file cleanup
+- [x] Add bounded dashboard/search/customer views, RSVP editing/Excel-compatible CSV, existing private-media review and template controls
+- [x] Protect paid financial history; transactional confirmation/status changes; archive gates cover public/owner/reminder paths
+- [x] 87 unit regression tests and read-only desktop/mobile admin, CSV, unsaved preview, access rejection and existing public RSVP form checks
+- [ ] Live save/archive/delete/restore/numbering/concurrent-creation and date-change delivery checks — blocked by owner's no-live-test-orders rule; do not modify customer records for tests
+- [ ] Actual confirmation email delivery — sending credential unavailable for verification
+- [ ] Actual push delivery after an event-date edit — needs a consenting device and permitted test records
 
-Admin enhancement paused when credits ran out: additive schema and server-side foundations are in place, but new controls are not connected to the admin interface. Public archive/read filtering, full audit attribution, media moderation, and integration tests remain unfinished. Do not use archive/delete operations until public-read filtering is completed. Existing numbering was not reset and no live test orders were created.
+Safe limitations: reserved numbers are never reused; confirmed financial history cannot be permanently deleted through ordinary admin controls. No guest upload/gallery sections restored. Shared-key authorization remains (not individual admin accounts). Website copy and email templates remain existing code-managed settings; bank/WhatsApp/order expiry and push settings reuse existing admin sections. Scheduled reminders reflect current dates and retain subscription/kind idempotency.
 
 ## Kategoria e re: Ftesa Syneti (spec i ngarkuar)
 - [x] Migrim: kategoria `syneti` në invitations/payment_orders/order_requests + rreshti i çmimit €10 në category_packages

@@ -1,3 +1,4 @@
+import { setResponseHeader } from "@tanstack/react-start/server";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
@@ -15,6 +16,7 @@ async function getAdmin() {
 }
 
 function checkKey(key: string) {
+  setResponseHeader("Cache-Control", "no-store");
   const expected = process.env["ADMIN_KEY"]?.trim();
   if (!expected || expected.length < 8 || key.trim() !== expected) {
     throw new Error("Kodi i administrimit nuk është i saktë.");
@@ -103,6 +105,7 @@ export const createPaymentOrder = createServerFn({ method: "POST" })
       .from("invitations")
       .select("id, theme, category")
       .eq("manage_token", data.token)
+      .is("archived_at", null)
       .maybeSingle();
     if (!inv) throw new Error("Ftesa nuk u gjet.");
     // Idempotent: një porosi për çdo ftesë.
@@ -171,6 +174,7 @@ export const getPaymentPage = createServerFn({ method: "GET" })
       .from("invitations")
       .select("id, partner_one, partner_two, event_date, manage_token")
       .eq("id", order.invitation_id)
+      .is("archived_at", null)
       .maybeSingle();
     if (!inv) return null;
     const settings = await getSettings(supabase);
@@ -272,6 +276,7 @@ export const getPaymentPreview = createServerFn({ method: "GET" })
       .from("invitations")
       .select("id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, cover_path, cover_pos_x, cover_pos_y, cover_zoom")
       .eq("id", order.invitation_id)
+      .is("archived_at", null)
       .maybeSingle();
     if (!row) return null;
     const { cover_path, ...rest } = row;
@@ -328,26 +333,11 @@ export const confirmPayment = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     checkKey(data.key);
     const supabase = await getAdmin();
-    // Idempotent: vetëm një porosi "pending_payment" mund të shënohet e paguar.
-    const { data: updated } = await supabase
-      .from("payment_orders")
-      .update({ status: "paid", paid_at: new Date().toISOString(), confirmed_by: "admin" })
-      .eq("id", data.id)
-      .eq("status", "pending_payment")
-      .select("id, order_number, package, category, amount, currency, customer_name, customer_email, invitation_id, confirmation_email_sent_at")
-      .maybeSingle();
-    if (!updated) {
-      const { data: current } = await supabase.from("payment_orders").select("status").eq("id", data.id).maybeSingle();
-      if (current?.status === "paid") return { ok: true, already: true };
-      throw new Error("Porosia nuk është në pritje të pagesës.");
-    }
-    // Aktivizo ftesën: linku publik dhe paneli i mysafirëve çkyçen.
-    await supabase
-      .from("invitations")
-      .update({ activated_at: new Date().toISOString() })
-      .eq("id", updated.invitation_id)
-      .is("activated_at", null);
-    await audit(supabase, updated.id, "pending_payment", "paid", "admin", "Pagesa u konfirmua manualisht");
+    const transition = await supabase.rpc("admin_payment_transition", { p_id: data.id, p_action: "confirm" });
+    if (transition.error) throw new Error("Porosia nuk është në pritje të pagesës.");
+    if (z.object({ already: z.boolean() }).parse(transition.data).already) return { ok: true, already: true };
+    const { data: updated, error } = await supabase.from("payment_orders").select("id,order_number,package,category,amount,currency,customer_name,customer_email,invitation_id,confirmation_email_sent_at").eq("id",data.id).single();
+    if (error || !updated) throw new Error("Pagesa u ruajt, por të dhënat nuk u ngarkuan. Rifreskoni panelin.");
     // Email-i i konfirmimit dërgohet vetëm një herë.
     if (updated.customer_email && !updated.confirmation_email_sent_at) {
       const { getRequest } = await import("@tanstack/react-start/server");
@@ -389,30 +379,12 @@ export const setPaymentOrderStatus = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     checkKey(data.key);
     const supabase = await getAdmin();
-    const { data: order } = await supabase
-      .from("payment_orders")
-      .select("id, status")
-      .eq("id", data.id)
-      .maybeSingle();
-    if (!order) throw new Error("Porosia nuk u gjet.");
-    if (data.action === "cancel") {
-      if (order.status === "paid") throw new Error("Porosia e paguar nuk mund të anulohet.");
-      if (order.status === "cancelled") return { ok: true };
-      await supabase.from("payment_orders").update({ status: "cancelled" }).eq("id", order.id);
-      await audit(supabase, order.id, order.status, "cancelled", "admin", "Porosia u anulua");
-      return { ok: true };
-    }
-    // Riaktivizimi: kthehet në pritje të pagesës me afat të ri.
-    if (order.status === "pending_payment") return { ok: true };
-    if (order.status === "paid") throw new Error("Porosia e paguar nuk ka nevojë për riaktivizim.");
     const settings = await getSettings(supabase);
     const days = Math.min(Math.max(settings.order_expiration_days, 1), 90);
-    await supabase
-      .from("payment_orders")
-      .update({ status: "pending_payment", expires_at: new Date(Date.now() + days * 864e5).toISOString() })
-      .eq("id", order.id);
-    await audit(supabase, order.id, order.status, "pending_payment", "admin", "Porosia u riaktivizua");
+    const result = await supabase.rpc("admin_payment_transition", { p_id: data.id, p_action: data.action, ...(data.action === "reactivate" ? { p_expires: new Date(Date.now() + days * 864e5).toISOString() } : {}) });
+    if (result.error) throw new Error("Statusi nuk u ndryshua. Porositë e paguara janë të mbrojtura.");
     return { ok: true };
+
   });
 
 export const resendPaymentEmail = createServerFn({ method: "POST" })
