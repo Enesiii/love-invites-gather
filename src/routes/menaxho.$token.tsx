@@ -65,7 +65,8 @@ export const Route = createFileRoute("/menaxho/$token")({
     if (!d) throw notFound();
     return d;
   },
-  head: ({ loaderData }) => ({
+  head: ({ loaderData, params }) => ({
+    links: [{ rel: "manifest", href: `/api/public/panel-manifest/${params.token}` }],
     meta: [
       { title: dt(invitationLanguage(loaderData?.invitation.language), "Paneli i ftesës — Ftesa Jonë") },
       { name: "description", content: "Menaxhoni RSVP-të dhe mysafirët e ftesës." },
