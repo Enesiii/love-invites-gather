@@ -32,3 +32,4 @@
 
 - Persist the selected primary language on creation in every category; public invitations scope all translations to that saved language (legacy NULL means Albanian), never website storage. Exclude language from ordinary edit payloads. Why: shared links and later website changes must not change an invitation’s language or custom content.
 - Downloads capture the rendered InvitationCard (`invitation-capture.ts`) into PDF; name connector is `invitationTexts[lang].and`, never "&". Why: download matches preview; saved language.
+- Customer dashboard (`/menaxho/$token` and the components it renders) translates UI through `src/lib/dashboard-i18n.tsx` keyed by Albanian text, using the invitation's saved language; outside `DashboardLanguage` the Albanian text is shown. Why: dashboard follows the invitation without a second language setting or changing shared screens.

@@ -1,3 +1,4 @@
+import { useDt } from "@/lib/dashboard-i18n";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Bell } from "lucide-react";
@@ -18,6 +19,7 @@ const supported = () => "Notification" in window && "serviceWorker" in navigator
 
 export function OwnerNotifications({ token }: { token: string }) {
   const [state, setState] = useState<State>("loading");
+  const t = useDt();
   const save = useServerFn(saveOwnerPush);
   const remove = useServerFn(removeOwnerPush);
   const check = useServerFn(isOwnerPushOn);
@@ -68,14 +70,14 @@ export function OwnerNotifications({ token }: { token: string }) {
   }
 
   const status: Record<State, string> = {
-    loading: "Duke kontrolluar…",
-    on: "Njoftimet janë aktive në këtë pajisje.",
-    off: "Njoftimet janë joaktive.",
-    busy: "Ju lutem prisni…",
-    denied: "Leja u refuzua. Lejoni njoftimet te cilësimet e shfletuesit.",
-    unsupported: "Kjo pajisje nuk i mbështet njoftimet. Në iPhone: shtojeni faqen në Home Screen dhe hapeni nga aty.",
-    "new-tab": "Hapeni panelin në një dritare të veçantë për të aktivizuar njoftimet.",
-    error: "Njoftimet nuk u aktivizuan. Provoni përsëri.",
+    loading: t("Duke kontrolluar…"),
+    on: t("Njoftimet janë aktive në këtë pajisje."),
+    off: t("Njoftimet janë joaktive."),
+    busy: t("Ju lutem prisni…"),
+    denied: t("Leja u refuzua. Lejoni njoftimet te cilësimet e shfletuesit."),
+    unsupported: t("Kjo pajisje nuk i mbështet njoftimet. Në iPhone: shtojeni faqen në Home Screen dhe hapeni nga aty."),
+    "new-tab": t("Hapeni panelin në një dritare të veçantë për të aktivizuar njoftimet."),
+    error: t("Njoftimet nuk u aktivizuan. Provoni përsëri."),
   };
 
   return (
@@ -83,17 +85,17 @@ export function OwnerNotifications({ token }: { token: string }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <Bell className="h-4 w-4" /> Njoftimet
+            <Bell className="h-4 w-4" /> {t("Njoftimet")}
           </h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Merrni njoftim në telefon sa herë që një mysafir përgjigjet. {status[state]}
+            {t("Merrni njoftim në telefon sa herë që një mysafir përgjigjet.")} {status[state]}
           </p>
         </div>
         {state === "on" ? (
-          <Button size="sm" variant="outline" onClick={disable}>Çaktivizo njoftimet</Button>
+          <Button size="sm" variant="outline" onClick={disable}>{t("Çaktivizo njoftimet")}</Button>
         ) : (
           <Button size="sm" onClick={enable} disabled={state === "busy" || state === "loading" || state === "unsupported"}>
-            Aktivizo njoftimet
+            {t("Aktivizo njoftimet")}
           </Button>
         )}
       </div>

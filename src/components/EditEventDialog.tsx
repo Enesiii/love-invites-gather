@@ -1,3 +1,4 @@
+import { useDt } from "@/lib/dashboard-i18n";
 import { PREMIUM_THEMES, SYNETI_THEMES, THEME_LABELS, type ThemeId } from "@/lib/themes";
 import { KANAGJEGJI_MUSIC, kanaPackageOf, kanaThemesFor } from "@/lib/kanagjegji";
 import { SYNETI_MUSIC } from "@/lib/syneti";
@@ -54,6 +55,7 @@ export function EditEventDialog({
   trigger: ReactNode;
 }) {
   const save = useServerFn(updateInvitation);
+  const t = useDt();
   const isKana = inv.category === "kanagjegji";
   const isSyneti = inv.category === "syneti";
   const isSingle = isKana || isSyneti;
@@ -74,7 +76,7 @@ export function EditEventDialog({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!f.partner_one.trim() || (!isSingle && !f.partner_two.trim()) || !f.venue.trim() || !f.event_date) {
-      toast.error("Plotësoni emrat, datën dhe vendin.");
+      toast.error(t("Plotësoni emrat, datën dhe vendin."));
       return;
     }
     setBusy(true);
@@ -87,11 +89,11 @@ export function EditEventDialog({
           ...(isSingle ? { parents: f.parents, music: f.music } : {}),
         },
       });
-      toast.success("Ngjarja u përditësua.");
+      toast.success(t("Ngjarja u përditësua."));
       setOpen(false);
       onSaved();
     } catch {
-      toast.error("Nuk u ruajt. Provoni përsëri.");
+      toast.error(t("Nuk u ruajt. Provoni përsëri."));
     } finally {
       setBusy(false);
     }
@@ -102,69 +104,69 @@ export function EditEventDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Ndrysho ngjarjen</DialogTitle>
+          <DialogTitle>{t("Ndrysho ngjarjen")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm">
-              {isKana ? "Nusja" : isSyneti ? "Djali" : "Emri 1"}
+              {isKana ? t("Nusja") : isSyneti ? t("Djali") : t("Emri 1")}
               <input className={field} value={f.partner_one} onChange={set("partner_one")} />
             </label>
             {!isSingle && (
               <label className="text-sm">
-                Emri 2
+                {t("Emri 2")}
                 <input className={field} value={f.partner_two} onChange={set("partner_two")} />
               </label>
             )}
             <label className="text-sm">
-              Data
+              {t("Data")}
               <input type="date" min={new Date().toISOString().slice(0, 10)} max="2100-12-31" className={field} value={f.event_date} onChange={set("event_date")} />
             </label>
             <label className="text-sm">
-              Ora
+              {t("Ora")}
               <input type="time" className={field} value={f.event_time} onChange={set("event_time")} />
             </label>
             {isSingle && (
               <label className="text-sm">
-                Familja (opsionale)
+                {t("Familja (opsionale)")}
                 <input className={field} value={f.parents} onChange={set("parents")} maxLength={120} />
               </label>
             )}
           </div>
           <label className="block text-sm">
-            Salla
+            {t("Salla")}
             <input className={field} value={f.venue} onChange={set("venue")} />
           </label>
           <label className="block text-sm">
-            Adresa
+            {t("Adresa")}
             <input className={field} value={f.address} onChange={set("address")} />
           </label>
           <label className="block text-sm">
-            Mesazhi
+            {t("Mesazhi")}
             <textarea rows={3} className={field} value={f.message} onChange={set("message")} />
           </label>
           {isKana && (
             <label className="block text-sm">
-              Muzika në sfond
+              {t("Muzika në sfond")}
               <select className={field} value={f.music} onChange={set("music")}>
                 {KANAGJEGJI_MUSIC.map((m) => (
-                  <option key={m} value={m}>{KANA_MUSIC_LABELS[m]}</option>
+                  <option key={m} value={m}>{t(KANA_MUSIC_LABELS[m])}</option>
                 ))}
               </select>
             </label>
           )}
           {isSyneti && (
             <label className="block text-sm">
-              Muzika në sfond
+              {t("Muzika në sfond")}
               <select className={field} value={f.music} onChange={set("music")}>
                 {SYNETI_MUSIC.map((m) => (
-                  <option key={m} value={m}>{SYNETI_MUSIC_LABELS[m]}</option>
+                  <option key={m} value={m}>{t(SYNETI_MUSIC_LABELS[m])}</option>
                 ))}
               </select>
             </label>
           )}
           <label className="block text-sm">
-            Stili
+            {t("Stili")}
             <select className={field} value={f.theme} onChange={set("theme")}>
               {isSingle
                 ? kanaOptions.map((id) => (
@@ -187,7 +189,7 @@ export function EditEventDialog({
             </select>
           </label>
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? "Duke ruajtur…" : "Ruaj ndryshimet"}
+            {busy ? t("Duke ruajtur…") : t("Ruaj ndryshimet")}
           </Button>
         </form>
       </DialogContent>

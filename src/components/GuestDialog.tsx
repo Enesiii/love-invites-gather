@@ -1,3 +1,4 @@
+import { useDt } from "@/lib/dashboard-i18n";
 import { useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -31,6 +32,7 @@ export function GuestDialog({
   trigger: ReactNode;
 }) {
   const save = useServerFn(saveGuest);
+  const t = useDt();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(guest?.guest_name ?? "");
   const [attending, setAttending] = useState(guest?.attending ?? true);
@@ -42,7 +44,7 @@ export function GuestDialog({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      toast.error("Shkruani emrin.");
+      toast.error(t("Shkruani emrin."));
       return;
     }
     setBusy(true);
@@ -57,7 +59,7 @@ export function GuestDialog({
           note,
         },
       });
-      toast.success(guest ? "Mysafiri u përditësua." : "Mysafiri u shtua.");
+      toast.success(guest ? t("Mysafiri u përditësua.") : t("Mysafiri u shtua."));
       setOpen(false);
       if (!guest) {
         setName("");
@@ -67,7 +69,7 @@ export function GuestDialog({
       }
       onSaved();
     } catch {
-      toast.error("Nuk u ruajt. Provoni përsëri.");
+      toast.error(t("Nuk u ruajt. Provoni përsëri."));
     } finally {
       setBusy(false);
     }
@@ -78,11 +80,11 @@ export function GuestDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{guest ? "Modifiko mysafirin" : "Shto mysafir"}</DialogTitle>
+          <DialogTitle>{guest ? t("Modifiko mysafirin") : t("Shto mysafir")}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4">
           <label className="block text-sm">
-            Emri
+            {t("Emri")}
             <input
               className={`${field} mt-1`}
               value={name}
@@ -98,13 +100,13 @@ export function GuestDialog({
                 onClick={() => setAttending(v)}
                 className={`min-h-10 flex-1 rounded-md border text-sm ${attending === v ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}
               >
-                {v ? "Vjen" : "Nuk vjen"}
+                {v ? t("Vjen") : t("Nuk vjen")}
               </button>
             ))}
           </div>
           {attending && (
             <label className="block text-sm">
-              Numri i personave
+              {t("Numri i personave")}
               <input
                 type="number"
                 min={1}
@@ -116,7 +118,7 @@ export function GuestDialog({
             </label>
           )}
           <label className="block text-sm">
-            Shënim (opsional)
+            {t("Shënim (opsional)")}
             <textarea
               className={`${field} mt-1`}
               rows={2}
@@ -126,7 +128,7 @@ export function GuestDialog({
             />
           </label>
           <Button type="submit" disabled={busy} className="w-full">
-            {busy ? "Duke ruajtur…" : "Ruaj"}
+            {busy ? t("Duke ruajtur…") : t("Ruaj")}
           </Button>
         </form>
       </DialogContent>

@@ -1,3 +1,4 @@
+import { useDt } from "@/lib/dashboard-i18n";
 import { useRef } from "react";
 import { ImagePlus, Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ export function CoverPhotoEditor({
   error?: string | null;
   label?: string;
 }) {
+  const t = useDt();
   const input = useRef<HTMLInputElement>(null);
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
 
@@ -64,7 +66,7 @@ export function CoverPhotoEditor({
         type="file"
         accept="image/jpeg,image/png,image/webp"
         className="sr-only"
-        aria-label="Zgjidhni foton e çiftit"
+        aria-label={t("Zgjidhni foton e çiftit")}
         onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
@@ -79,17 +81,17 @@ export function CoverPhotoEditor({
         onPointerCancel={() => (drag.current = null)}
       >
         {url ? (
-          <img src={url} alt="Pamja paraprake e fotos së çiftit" draggable={false} style={coverStyle(pos.pos_x, pos.pos_y, pos.zoom)} />
+          <img src={url} alt={t("Pamja paraprake e fotos së çiftit")} draggable={false} style={coverStyle(pos.pos_x, pos.pos_y, pos.zoom)} />
         ) : (
           <button type="button" className="cover-empty" onClick={() => input.current?.click()} disabled={busy}>
             <ImagePlus className="h-7 w-7" aria-hidden="true" />
-            <span>{label}</span>
-            <small>JPEG, PNG ose WebP · deri 6 MB</small>
+            <span>{t(label)}</span>
+            <small>{t("JPEG, PNG ose WebP · deri 6 MB")}</small>
           </button>
         )}
         {busy ? (
           <div className="cover-busy" role="status">
-            <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" /> Duke ngarkuar…
+            <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" /> {t("Duke ngarkuar…")}
           </div>
         ) : null}
       </div>
@@ -100,27 +102,27 @@ export function CoverPhotoEditor({
       ) : null}
       {url ? (
         <>
-          <p className="text-xs text-muted-foreground">Tërhiqeni foton për ta pozicionuar, ose përdorni rrëshqitësit.</p>
+          <p className="text-xs text-muted-foreground">{t("Tërhiqeni foton për ta pozicionuar, ose përdorni rrëshqitësit.")}</p>
           <div className="grid gap-3">
             <div className="space-y-1.5">
-              <Label>Zmadhimi</Label>
-              <Slider min={100} max={300} step={5} value={[pos.zoom]} onValueChange={([v]) => onPos({ ...pos, zoom: v ?? 100 })} aria-label="Zmadhimi" />
+              <Label>{t("Zmadhimi")}</Label>
+              <Slider min={100} max={300} step={5} value={[pos.zoom]} onValueChange={([v]) => onPos({ ...pos, zoom: v ?? 100 })} aria-label={t("Zmadhimi")} />
             </div>
             <div className="space-y-1.5">
-              <Label>Majtas – djathtas</Label>
-              <Slider min={0} max={100} value={[pos.pos_x]} onValueChange={([v]) => onPos({ ...pos, pos_x: v ?? 50 })} aria-label="Pozicioni horizontal" />
+              <Label>{t("Majtas – djathtas")}</Label>
+              <Slider min={0} max={100} value={[pos.pos_x]} onValueChange={([v]) => onPos({ ...pos, pos_x: v ?? 50 })} aria-label={t("Pozicioni horizontal")} />
             </div>
             <div className="space-y-1.5">
-              <Label>Lart – poshtë</Label>
-              <Slider min={0} max={100} value={[pos.pos_y]} onValueChange={([v]) => onPos({ ...pos, pos_y: v ?? 50 })} aria-label="Pozicioni vertikal" />
+              <Label>{t("Lart – poshtë")}</Label>
+              <Slider min={0} max={100} value={[pos.pos_y]} onValueChange={([v]) => onPos({ ...pos, pos_y: v ?? 50 })} aria-label={t("Pozicioni vertikal")} />
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()} disabled={busy}>
-              <RefreshCw className="h-4 w-4" /> Zëvendëso foton
+              <RefreshCw className="h-4 w-4" /> {t("Zëvendëso foton")}
             </Button>
             <Button type="button" variant="ghost" size="sm" onClick={onRemove} disabled={busy}>
-              <Trash2 className="h-4 w-4" /> Hiqe
+              <Trash2 className="h-4 w-4" /> {t("Hiqe")}
             </Button>
           </div>
         </>

@@ -1,4 +1,6 @@
 import { OwnerNotifications } from "@/components/OwnerNotifications";
+import { DashboardLanguage, dt, useDt } from "@/lib/dashboard-i18n";
+import { categoryInvitationDate } from "@/lib/category-invitation-date";
 import { invitationUrl } from "@/lib/invitation-url";
 import { coupleInvitationUrl, rsvpSourceLabel } from "@/lib/couple-invitation";
 import { PublicInvitationLink } from "@/components/PublicInvitationLink";
@@ -42,7 +44,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { formatDate, formatDateTime } from "@/lib/format-date";
+import { formatDateTime } from "@/lib/format-date";
 import {
   deleteGuest,
   getManageData,
@@ -64,9 +66,9 @@ export const Route = createFileRoute("/menaxho/$token")({
     if (!d) throw notFound();
     return d;
   },
-  head: () => ({
+  head: ({ loaderData }) => ({
     meta: [
-      { title: "Paneli i ftesës — Ftesa Jonë" },
+      { title: dt(invitationLanguage(loaderData?.invitation.language), "Paneli i ftesës — Ftesa Jonë") },
       { name: "description", content: "Menaxhoni RSVP-të dhe mysafirët e ftesës." },
       { property: "og:title", content: "Paneli i ftesës" },
       { property: "og:description", content: "RSVP-të dhe mysafirët në një vend." },
@@ -89,6 +91,7 @@ const statusOf = (r: Row): Exclude<Filter, "all"> =>
       : "pending";
 
 function Badge({ r }: { r: Row }) {
+  const t = useDt();
   const s = statusOf(r);
   const cls =
     s === "pending"
@@ -98,12 +101,12 @@ function Badge({ r }: { r: Row }) {
         : "border-destructive/30 bg-destructive/10 text-destructive";
   const label =
     s === "pending"
-      ? "Në pritje të konfirmimit"
+      ? t("Në pritje të konfirmimit")
       : s === "approved"
-        ? "E aprovuar"
+        ? t("E aprovuar")
         : r.attending
-          ? "E refuzuar"
-          : "Nuk mund të vijë";
+          ? t("E refuzuar")
+          : t("Nuk mund të vijë");
   const Icon = s === "pending" ? Clock : s === "approved" ? Check : X;
   return (
     <span
@@ -120,6 +123,11 @@ function Manage() {
   const router = useRouter();
   const { token } = Route.useParams();
   const inv = d.invitation;
+  const L = invitationLanguage(inv.language);
+  const t = (s: string, v?: Record<string, string | number>) => dt(L, s, v);
+  const isSingle = inv.category === "kanagjegji" || inv.category === "syneti";
+  const categoryLabel = t(inv.category === "kanagjegji" ? "Kanagjegji" : inv.category === "syneti" ? "Syneti" : "Dasmë");
+  const heading = isSingle ? categoryLabel : t("Dasma jonë");
   const [filter, setFilter] = useState<Filter>("all");
   const [q, setQ] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -135,16 +143,16 @@ function Manage() {
     if (
       next &&
       !window.confirm(
-        "Ta ndërpresim ftesën? Mysafirët nuk do të mund të përgjigjen. Mund ta riaktivizoni kur të doni.",
+        t("Ta ndërpresim ftesën? Mysafirët nuk do të mund të përgjigjen. Mund ta riaktivizoni kur të doni."),
       )
     )
       return;
     try {
       await toggleClosed({ data: { token, closed: next } });
-      toast.success(next ? "Ftesa u ndërpre." : "Ftesa u riaktivizua.");
+      toast.success(next ? t("Ftesa u ndërpre.") : t("Ftesa u riaktivizua."));
       refresh();
     } catch {
-      toast.error("Nuk u ndryshua. Provoni përsëri.");
+      toast.error(t("Nuk u ndryshua. Provoni përsëri."));
     }
   };
   const refresh = () => router.invalidate();
@@ -175,7 +183,7 @@ function Manage() {
         setTimeout(() => URL.revokeObjectURL(url), 30_000);
       } catch (e) {
         console.error("PDF failed", e);
-        toast.error("Ftesa nuk u shkarkua. Provoni përsëri.");
+        toast.error(t("Ftesa nuk u shkarkua. Provoni përsëri."));
       } finally {
         if (!cancelled) setPdfBusy(false);
       }
@@ -206,15 +214,15 @@ function Manage() {
   const saveExpectedCount = async () => {
     const n = Number(expectedInput);
     if (!Number.isInteger(n) || n < 0 || n > 2000) {
-      toast.error("Shkruani një numër nga 0 deri 2000.");
+      toast.error(t("Shkruani një numër nga 0 deri 2000."));
       return;
     }
     try {
       await saveExpected({ data: { token, expected_guests: n } });
-      toast.success("Numri u ruajt.");
+      toast.success(t("Numri u ruajt."));
       refresh();
     } catch {
-      toast.error("Nuk u ruajt. Provoni përsëri.");
+      toast.error(t("Nuk u ruajt. Provoni përsëri."));
     }
   };
 
@@ -229,24 +237,24 @@ function Manage() {
       await approve({ data: { token, id, approval } });
       refresh();
     } catch {
-      toast.error("Nuk u ndryshua. Provoni përsëri.");
+      toast.error(t("Nuk u ndryshua. Provoni përsëri."));
     }
   };
   const onDelete = async (id: string, name: string) => {
-    if (!window.confirm(`Ta heqim ${name} nga lista?`)) return;
+    if (!window.confirm(t("Ta heqim {name} nga lista?", { name }))) return;
     try {
       await remove({ data: { token, id } });
-      toast.success("Mysafiri u hoq.");
+      toast.success(t("Mysafiri u hoq."));
       refresh();
     } catch {
-      toast.error("Nuk u hoq. Provoni përsëri.");
+      toast.error(t("Nuk u hoq. Provoni përsëri."));
     }
   };
   const share = async () => {
-    const text = `Ju ftojmë në dasmën tonë 💍 ${link}`;
+    const text = t(inv.category === "kanagjegji" || inv.category === "syneti" ? "Ju ftojmë në festën tonë 🎉 {link}" : "Ju ftojmë në dasmën tonë 💍 {link}", { link });
     if (navigator.share) {
       try {
-        await navigator.share({ title: `${inv.partner_one} & ${inv.partner_two}`, url: link });
+        await navigator.share({ title, url: link });
         return;
       } catch {
         /* cancelled */
@@ -265,16 +273,16 @@ function Manage() {
   };
   const exportCsv = () => {
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const label = { pending: "Në pritje", approved: "E aprovuar", rejected: "Refuzuar" };
+    const label = { pending: t("Në pritje"), approved: t("E aprovuar"), rejected: t("Refuzuar") };
     const rows = [
-      ["Emri", "Statusi", "Persona", "Mesazhi", "Data", "Ftesa"],
+      ["Emri", "Statusi", "Persona", "Mesazhi", "Data", "Ftesa"].map((h) => t(h)),
       ...shown.map((r) => [
         r.guest_name,
         label[statusOf(r)],
         String(r.attending ? r.guest_count : 0),
         r.note ?? "",
         formatDateTime(r.created_at),
-        rsvpSourceLabel(r.source),
+        t(rsvpSourceLabel(r.source)),
       ]),
     ];
     const blob = new Blob(["\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\n")], {
@@ -282,29 +290,29 @@ function Manage() {
     });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = "mysafiret.csv";
+    a.download = `${t("mysafiret")}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
 
   const stats = [
-    { label: "Mysafirë të Aprovuar", value: sum(approved), icon: UserCheck, cls: "text-success" },
-    { label: "Në pritje të konfirmimit", value: sum(pending), icon: Clock, cls: "text-warning" },
-    { label: "E refuzuar", value: rejectedByCouple.length, icon: UserX, cls: "text-destructive" },
+    { label: t("Mysafirë të Aprovuar"), value: sum(approved), icon: UserCheck, cls: "text-success" },
+    { label: t("Në pritje të konfirmimit"), value: sum(pending), icon: Clock, cls: "text-warning" },
+    { label: t("E refuzuar"), value: rejectedByCouple.length, icon: UserX, cls: "text-destructive" },
     {
-      label: "Nuk mund të marrin pjesë",
+      label: t("Nuk mund të marrin pjesë"),
       value: declined.length,
       icon: UserMinus,
       cls: "text-muted-foreground",
     },
   ];
   const tabs: { key: Filter; label: string; count: number; icon: typeof Users }[] = [
-    { key: "all", label: "Të gjitha", count: d.rsvps.length, icon: Users },
-    { key: "pending", label: "Në Pritje", count: pending.length, icon: Clock },
-    { key: "approved", label: "E aprovuar", count: approved.length, icon: UserCheck },
-    { key: "rejected", label: "Refuzuar", count: by("rejected").length, icon: UserMinus },
+    { key: "all", label: t("Të gjitha"), count: d.rsvps.length, icon: Users },
+    { key: "pending", label: t("Në Pritje"), count: pending.length, icon: Clock },
+    { key: "approved", label: t("E aprovuar"), count: approved.length, icon: UserCheck },
+    { key: "rejected", label: t("Refuzuar"), count: by("rejected").length, icon: UserMinus },
   ];
-  const title = `${inv.partner_one} & ${inv.partner_two}`;
+  const title = inv.category === "kanagjegji" || inv.category === "syneti" ? inv.partner_one : `${inv.partner_one} ${invitationTexts[L].and} ${inv.partner_two}`;
 
   const nav = (
     <nav className="flex h-full flex-col">
@@ -314,7 +322,7 @@ function Manage() {
         </span>
         <span className="font-display text-lg">Ftesa Jonë</span>
       </Link>
-      <p className="px-4 pb-2 text-xs text-muted-foreground">Platformi</p>
+      <p className="px-4 pb-2 text-xs text-muted-foreground">{t("Platformi")}</p>
       <ul className="space-y-0.5 px-2 text-sm">
         <li>
           <a
@@ -322,7 +330,7 @@ function Manage() {
             onClick={() => setMenuOpen(false)}
             className="flex items-center gap-2 rounded-md bg-muted px-2 py-2 font-medium"
           >
-            <LayoutGrid className="h-4 w-4" /> Paneli
+            <LayoutGrid className="h-4 w-4" /> {t("Paneli")}
           </a>
         </li>
         <li>
@@ -330,7 +338,7 @@ function Manage() {
             to="/ngjarjet"
             className="flex items-center gap-2 rounded-md px-2 py-2 hover:bg-muted"
           >
-            <CalendarDays className="h-4 w-4" /> Ngjarjet e Mia
+            <CalendarDays className="h-4 w-4" /> {t("Ngjarjet e Mia")}
           </Link>
         </li>
         <li>
@@ -338,7 +346,7 @@ function Manage() {
             to="/krijo"
             className="flex items-center gap-2 rounded-md px-2 py-2 hover:bg-muted"
           >
-            <Plus className="h-4 w-4" /> Krijo Ngjarje
+            <Plus className="h-4 w-4" /> {t("Krijo Ngjarje")}
           </Link>
         </li>
       </ul>
@@ -352,6 +360,7 @@ function Manage() {
   );
 
   return (
+    <DashboardLanguage lang={L}>
     <div className="flex min-h-screen bg-muted/40">
       {pdfBusy ? (
         <div aria-hidden="true" style={{ position: "fixed", left: -10000, top: 0, pointerEvents: "none" }}>
@@ -378,17 +387,17 @@ function Manage() {
       <div className="min-w-0 flex-1">
         <header className="flex items-center gap-2 border-b border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           <button
-            aria-label="Hap menunë"
+            aria-label={t("Hap menunë")}
             className="rounded p-1 hover:bg-muted"
             onClick={() => setMenuOpen(true)}
           >
             <PanelLeft className="h-4 w-4" />
           </button>
-          <span className="hidden sm:inline">Paneli</span>
+          <span className="hidden sm:inline">{t("Paneli")}</span>
           <ChevronRight className="hidden h-3.5 w-3.5 sm:inline" />
-          <span className="hidden sm:inline">Ngjarjet e Mia</span>
+          <span className="hidden sm:inline">{t("Ngjarjet e Mia")}</span>
           <ChevronRight className="hidden h-3.5 w-3.5 sm:inline" />
-          <span className="truncate text-foreground">Dasma jonë</span>
+          <span className="truncate text-foreground">{heading}</span>
         </header>
 
         <main id="paneli" className="space-y-5 p-4 pb-20 sm:p-6">
@@ -400,20 +409,20 @@ function Manage() {
               </div>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-xl font-semibold sm:text-2xl">Dasma jonë</h1>
+                  <h1 className="truncate text-xl font-semibold sm:text-2xl">{heading}</h1>
                   <span className="rounded-full border border-border px-2 py-0.5 text-[11px]">
-                    Wedding
+                    {categoryLabel}
                   </span>
                   <span className="rounded-full bg-success px-2 py-0.5 text-[11px] text-success-foreground">
-                    active
+                    {t("aktive")}
                   </span>
                 </div>
                 <p className="text-sm text-muted-foreground">{title}</p>
-                <p className="mt-1 text-xs text-muted-foreground">Gjuha e ftesës: {LANGUAGE_NAMES[invitationLanguage(inv.language)]}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t("Gjuha e ftesës")}: {LANGUAGE_NAMES[invitationLanguage(inv.language)]}</p>
                 <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs capitalize text-muted-foreground">
                   <span className="inline-flex items-center gap-1">
                     <CalendarDays className="h-3.5 w-3.5" />
-                    {formatDate(inv.event_date)}
+                    {categoryInvitationDate(inv.event_date, L)}
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Clock className="h-3.5 w-3.5" />
@@ -433,41 +442,41 @@ function Manage() {
                 onSaved={refresh}
                 trigger={
                   <Button size="sm" variant="outline">
-                    <Pencil className="mr-1.5 h-4 w-4" /> Ndrysho Ngjarjen
+                    <Pencil className="mr-1.5 h-4 w-4" /> {t("Ndrysho Ngjarjen")}
                   </Button>
                 }
               />
               <Button asChild size="sm" variant="outline">
                 <PublicInvitationLink path={inv.canonical_path} target="_blank">
-                  <ExternalLink className="mr-1.5 h-4 w-4" /> Preview
+                  <ExternalLink className="mr-1.5 h-4 w-4" /> {t("Parapamje")}
                 </PublicInvitationLink>
               </Button>
               <Button size="sm" variant="outline" onClick={downloadInvitation} disabled={pdfBusy}>
-                <Download className="mr-1.5 h-4 w-4" /> {pdfBusy ? "Duke përgatitur…" : "Shkarko ftesën"}
+                <Download className="mr-1.5 h-4 w-4" /> {pdfBusy ? t("Duke përgatitur…") : t("Shkarko ftesën")}
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button size="sm">
-                    <Share2 className="mr-1.5 h-4 w-4" /> Share
+                    <Share2 className="mr-1.5 h-4 w-4" /> {t("Ndaj")}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onClick={share}>
-                    <Share2 className="mr-2 h-4 w-4" /> Ndaj ftesën
+                    <Share2 className="mr-2 h-4 w-4" /> {t("Ndaj ftesën")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => {
                       navigator.clipboard.writeText(link);
-                      toast.success("Lidhja u kopjua.");
+                      toast.success(t("Lidhja u kopjua."));
                     }}
                   >
-                    <Copy className="mr-2 h-4 w-4" /> Kopjo lidhjen
+                    <Copy className="mr-2 h-4 w-4" /> {t("Kopjo lidhjen")}
                   </DropdownMenuItem>
                   <DropdownMenuItem onClick={async () => {
-                    try { await navigator.clipboard.writeText(coupleInvitationUrl(inv.canonical_path!)); toast.success("Lidhja për çift u kopjua."); }
-                    catch { toast.error("Lidhja nuk u kopjua. Provoni përsëri."); }
+                    try { await navigator.clipboard.writeText(coupleInvitationUrl(inv.canonical_path!)); toast.success(t("Lidhja për çift u kopjua.")); }
+                    catch { toast.error(t("Lidhja nuk u kopjua. Provoni përsëri.")); }
                   }}>
-                    <Copy className="mr-2 h-4 w-4" /> Kopjo lidhje për Çift
+                    <Copy className="mr-2 h-4 w-4" /> {t("Kopjo lidhje për Çift")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -492,10 +501,10 @@ function Manage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <h2 className="flex items-center gap-2 text-sm font-semibold">
-                  <Users className="h-4 w-4" /> Musafirë total
+                  <Users className="h-4 w-4" /> {t("Musafirë total")}
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  Sa mysafirë pritni gjithsej. Numri i mbetur zvogëlohet me secilin që shtohet.
+                  {t("Sa mysafirë pritni gjithsej. Numri i mbetur zvogëlohet me secilin që shtohet.")}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -505,19 +514,19 @@ function Manage() {
                   max={2000}
                   value={expectedInput}
                   onChange={(e) => setExpectedInput(e.target.value)}
-                  placeholder="p.sh. 250"
-                  aria-label="Numri total i mysafirëve"
+                  placeholder={t("p.sh. 250")}
+                  aria-label={t("Numri total i mysafirëve")}
                   className="w-28 rounded-md border border-input bg-background px-3 py-2 text-sm"
                 />
                 <Button size="sm" onClick={saveExpectedCount}>
-                  Ruaj
+                  {t("Ruaj")}
                 </Button>
                 {remaining != null ? (
                   <span className="rounded-full border border-success/30 bg-success/10 px-3 py-1 text-xs text-success">
-                    Të mbetur: <strong>{remaining}</strong>
+                    {t("Të mbetur:")} <strong>{remaining}</strong>
                   </span>
                 ) : (
-                  <span className="text-xs text-muted-foreground">Vendosni totalin</span>
+                  <span className="text-xs text-muted-foreground">{t("Vendosni totalin")}</span>
                 )}
               </div>
             </div>
@@ -528,19 +537,19 @@ function Manage() {
           <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <h2 className="text-sm font-semibold">Mbrojtje RSVP një herë</h2>
-                <p className="text-xs text-muted-foreground">Çdo mysafir mund të dërgojë një përgjigje për ftesën. Nëse ndryshojnë planet, përgjigjja mund të përditësohet në çdo kohë.</p>
+                <h2 className="text-sm font-semibold">{t("Mbrojtje RSVP një herë")}</h2>
+                <p className="text-xs text-muted-foreground">{t("Çdo mysafir mund të dërgojë një përgjigje për ftesën. Nëse ndryshojnë planet, përgjigjja mund të përditësohet në çdo kohë.")}</p>
               </div>
               <Button
                 type="button" variant={d.invitation.rsvp_one_time ? "outline" : "default"} className="shrink-0" disabled={oneTimeBusy}
                 onClick={async () => {
                   setOneTimeBusy(true);
                   try { await saveOneTime({ data: { token, enabled: !d.invitation.rsvp_one_time } }); await refresh(); }
-                  catch { toast.error("Cilësimi nuk u ruajt."); }
+                  catch { toast.error(t("Cilësimi nuk u ruajt.")); }
                   finally { setOneTimeBusy(false); }
                 }}
               >
-                {d.invitation.rsvp_one_time ? "Çaktivizo" : "Aktivizo"}
+                {d.invitation.rsvp_one_time ? t("Çaktivizo") : t("Aktivizo")}
               </Button>
             </div>
           </section>
@@ -549,7 +558,7 @@ function Manage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <h2 className="flex items-center gap-2 text-sm font-semibold">
-                  <Ban className="h-4 w-4" /> Statusi i ftesës
+                  <Ban className="h-4 w-4" /> {t("Statusi i ftesës")}
                   <span
                     className={`rounded-full border px-2 py-0.5 text-xs font-normal ${
                       isClosed
@@ -557,13 +566,13 @@ function Manage() {
                         : "border-success/30 bg-success/10 text-success"
                     }`}
                   >
-                    {isClosed ? "Ndërprerë" : "Aktive"}
+                    {isClosed ? t("Ndërprerë") : t("Aktive")}
                   </span>
                 </h2>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {isClosed
-                    ? "Linku i ftesës tregon se ftesa ka përfunduar. Mysafirët nuk mund të përgjigjen."
-                    : "Pas përfundimit të eventit, ndërprijeni linkun që mysafirët të mos dërgojnë më përgjigje."}
+                    ? t("Linku i ftesës tregon se ftesa ka përfunduar. Mysafirët nuk mund të përgjigjen.")
+                    : t("Pas përfundimit të eventit, ndërprijeni linkun që mysafirët të mos dërgojnë më përgjigje.")}
                 </p>
               </div>
               <Button
@@ -571,7 +580,7 @@ function Manage() {
                 variant={isClosed ? "default" : "outline"}
                 onClick={onToggleClosed}
               >
-                {isClosed ? "Riaktivizo ftesën" : "Ndërprit ftesën"}
+                {isClosed ? t("Riaktivizo ftesën") : t("Ndërprit ftesën")}
               </Button>
             </div>
           </section>
@@ -579,7 +588,7 @@ function Manage() {
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
             <section id="mysafiret" className="rounded-xl border border-border bg-card p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">Lista e musafirëve</h2>
+                <h2 className="text-sm font-semibold">{t("Lista e musafirëve")}</h2>
                 <div className="flex items-center gap-2">
                   <span className="text-xs text-muted-foreground">{d.rsvps.length} RSVP</span>
                   <GuestDialog
@@ -587,7 +596,7 @@ function Manage() {
                     onSaved={refresh}
                     trigger={
                       <Button size="sm" variant="outline">
-                        <Plus className="mr-1 h-4 w-4" /> Shto
+                        <Plus className="mr-1 h-4 w-4" /> {t("Shto")}
                       </Button>
                     }
                   />
@@ -596,7 +605,7 @@ function Manage() {
                     variant="outline"
                     disabled={shown.length === 0}
                     onClick={exportCsv}
-                    aria-label="Shkarko CSV"
+                    aria-label={t("Shkarko CSV")}
                   >
                     <Download className="h-4 w-4" />
                   </Button>
@@ -624,7 +633,7 @@ function Manage() {
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="Kërko emrin…"
+                  placeholder={t("Kërko emrin…")}
                   className="w-full rounded-md border border-input bg-background py-2 pl-9 pr-3 text-sm"
                 />
               </div>
@@ -632,8 +641,8 @@ function Manage() {
               {shown.length === 0 ? (
                 <p className="py-10 text-center text-sm text-muted-foreground">
                   {d.rsvps.length === 0
-                    ? "Ende asnjë përgjigje. Ndani lidhjen për të nisur."
-                    : "Asnjë mysafir nuk përputhet."}
+                    ? t("Ende asnjë përgjigje. Ndani lidhjen për të nisur.")
+                    : t("Asnjë mysafir nuk përputhet.")}
                 </p>
               ) : (
                 <ul className="mt-4 space-y-3">
@@ -646,11 +655,11 @@ function Manage() {
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-medium">{r.guest_name}</span>
                               <Badge r={r} />
-                              <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">{rsvpSourceLabel(r.source)}</span>
+                              <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">{t(rsvpSourceLabel(r.source))}</span>
                             </div>
                             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                               <Users className="h-3.5 w-3.5" />
-                              {r.attending ? `${r.guest_count} mysafirë` : "Nuk vjen"} ·{" "}
+                              {r.attending ? t("{n} mysafirë", { n: r.guest_count }) : t("Nuk vjen")} ·{" "}
                               {formatDateTime(r.created_at)}
                             </p>
                           </div>
@@ -662,13 +671,13 @@ function Manage() {
                                   className="bg-success text-success-foreground hover:bg-success/90"
                                   onClick={() => act(r.id, "approved")}
                                 >
-                                  <Check className="mr-1 h-4 w-4" /> Approve
+                                  <Check className="mr-1 h-4 w-4" /> {t("Aprovo")}
                                 </Button>
                                 <Button
                                   size="icon"
                                   variant="outline"
                                   className="h-8 w-8"
-                                  aria-label={`Refuzo ${r.guest_name}`}
+                                  aria-label={t("Refuzo {name}", { name: r.guest_name })}
                                   onClick={() => act(r.id, "rejected")}
                                 >
                                   <X className="h-4 w-4" />
@@ -680,7 +689,7 @@ function Manage() {
                                 variant="ghost"
                                 onClick={() => act(r.id, "pending")}
                               >
-                                <RotateCcw className="mr-1 h-3.5 w-3.5" /> Rikthe
+                                <RotateCcw className="mr-1 h-3.5 w-3.5" /> {t("Rikthe")}
                               </Button>
                             ) : null}
                             <GuestDialog
@@ -692,7 +701,7 @@ function Manage() {
                                   size="icon"
                                   variant="ghost"
                                   className="h-8 w-8"
-                                  aria-label={`Modifiko ${r.guest_name}`}
+                                  aria-label={t("Modifiko {name}", { name: r.guest_name })}
                                 >
                                   <Pencil className="h-4 w-4" />
                                 </Button>
@@ -702,7 +711,7 @@ function Manage() {
                               size="icon"
                               variant="ghost"
                               className="h-8 w-8"
-                              aria-label={`Hiq ${r.guest_name}`}
+                              aria-label={t("Hiq {name}", { name: r.guest_name })}
                               onClick={() => onDelete(r.id, r.guest_name)}
                             >
                               <Trash2 className="h-4 w-4 text-destructive" />
@@ -733,7 +742,7 @@ function Manage() {
               ) : null}
               <section className="rounded-xl border border-border bg-card p-4 text-sm sm:p-5">
                 <h2 className="flex items-center gap-2 font-semibold">
-                  <Share2 className="h-4 w-4" /> Linku i ftesës
+                  <Share2 className="h-4 w-4" /> {t("Linku i ftesës")}
                 </h2>
                 <p className="mt-2 break-all rounded-md bg-muted px-3 py-2 text-xs">{link}</p>
                 <Button
@@ -742,26 +751,27 @@ function Manage() {
                   className="mt-3 w-full"
                   onClick={() => {
                     navigator.clipboard.writeText(link);
-                    toast.success("Lidhja u kopjua.");
+                    toast.success(t("Lidhja u kopjua."));
                   }}
                 >
-                  <Copy className="mr-1.5 h-4 w-4" /> Kopjo lidhjen
+                  <Copy className="mr-1.5 h-4 w-4" /> {t("Kopjo lidhjen")}
                 </Button>
                 <Button size="sm" variant="outline" className="mt-2 w-full" onClick={async () => {
-                  try { await navigator.clipboard.writeText(coupleInvitationUrl(inv.canonical_path!)); toast.success("Lidhja për çift u kopjua."); }
-                  catch { toast.error("Lidhja nuk u kopjua. Provoni përsëri."); }
+                  try { await navigator.clipboard.writeText(coupleInvitationUrl(inv.canonical_path!)); toast.success(t("Lidhja për çift u kopjua.")); }
+                  catch { toast.error(t("Lidhja nuk u kopjua. Provoni përsëri.")); }
                 }}>
-                  <Copy className="mr-1.5 h-4 w-4" /> Kopjo lidhje për Çift
+                  <Copy className="mr-1.5 h-4 w-4" /> {t("Kopjo lidhje për Çift")}
                 </Button>
               </section>
               <InvitationQrPanel language={inv.language} url={link} defaultNames={`${inv.partner_one} ${invitationTexts[invitationLanguage(inv.language)].and} ${inv.partner_two}`} />
             </aside>
           </div>
           <p className="text-center text-xs text-muted-foreground">
-            Ruajeni këtë faqe te favoritët — vetëm kjo adresë hap panelin tuaj.
+            {t("Ruajeni këtë faqe te favoritët — vetëm kjo adresë hap panelin tuaj.")}
           </p>
         </main>
       </div>
     </div>
+    </DashboardLanguage>
   );
 }
