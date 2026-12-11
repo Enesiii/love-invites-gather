@@ -5,16 +5,19 @@ import { invitationTexts } from "@/lib/invitation-text";
 import { invitationUrl, publicInvitationParams } from "@/lib/invitation-url";
 import { PublicInvitationPage } from "@/components/PublicInvitationPage";
 import { PublicInvitationError, PublicInvitationNotFound } from "@/components/PublicInvitationStates";
+import { coupleInvitationUrl } from "@/lib/couple-invitation";
 
 export const Route = createFileRoute("/ftesa/$category/$names/$date/$number")({
-  loader: async ({ params }) => {
+  validateSearch: (search: Record<string, unknown>): { couple?: string } => search["couple"] === "1" || search["couple"] === 1 ? { couple: "1" } : {},
+  loaderDeps: ({ search }) => ({ couple: search.couple === "1" }),
+  loader: async ({ params, deps }) => {
     const path = `/ftesa/${params.category}/${params.names}/${params.date}/${params.number}`;
     if (!publicInvitationParams(path.toLowerCase())) throw notFound();
     const inv = await getCanonicalInvitation({ data: { number: params.number } });
     if (!inv) throw notFound();
     // Resolve the immutable identifier, not names or date. Every old path goes straight to the latest URL.
-    if (path !== inv.canonical_path) throw redirect({ href: inv.canonical_path, statusCode: 301, replace: true, headers: { "Cache-Control": "private, no-store" } });
-    return inv;
+    if (path !== inv.canonical_path) throw redirect({ href: `${inv.canonical_path}${deps.couple ? "?couple=1" : ""}`, statusCode: 301, replace: true, headers: { "Cache-Control": "private, no-store" } });
+    return { ...inv, couple: deps.couple };
   },
   head: ({ loaderData: inv }) => {
     const tx = invitationTexts[invitationLanguage(inv?.language)];
@@ -26,14 +29,14 @@ export const Route = createFileRoute("/ftesa/$category/$names/$date/$number")({
         { title }, { name: "description", content: description },
         { property: "og:title", content: title }, { property: "og:description", content: description },
         { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
-        ...(inv ? [{ property: "og:url", content: invitationUrl(inv.canonical_path) }] : [{ name: "robots", content: "noindex" }]),
+        ...(inv ? [{ property: "og:url", content: inv.couple ? coupleInvitationUrl(inv.canonical_path) : invitationUrl(inv.canonical_path) }] : [{ name: "robots", content: "noindex" }]),
         ...(inv?.cover_url ? [{ property: "og:image", content: inv.cover_url }, { name: "twitter:image", content: inv.cover_url }] : []),
       ],
-      links: inv ? [{ rel: "canonical", href: invitationUrl(inv.canonical_path) }] : [],
+      links: inv ? [{ rel: "canonical", href: inv.couple ? coupleInvitationUrl(inv.canonical_path) : invitationUrl(inv.canonical_path) }] : [],
     };
   },
   component: InvitationPage,
   errorComponent: PublicInvitationError,
   notFoundComponent: PublicInvitationNotFound,
 });
-function InvitationPage() { return <PublicInvitationPage inv={Route.useLoaderData()} />; }
+function InvitationPage() { const inv = Route.useLoaderData(); return <PublicInvitationPage key={`${inv.id}:${inv.couple}`} inv={inv} couple={inv.couple} />; }

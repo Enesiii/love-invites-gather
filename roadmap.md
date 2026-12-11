@@ -1,5 +1,12 @@
 # Roadmap
 
+## Couple invitation link
+- [x] Inspect only the existing owner panel, public route, rendering and RSVP storage
+- [x] Add a linked public URL using the same invitation; record RSVP source without duplicating invitations
+- [x] Connect localized two-person form and source labels in the combined guest list
+- [x] 45 focused tests and 157 regression tests passed; isolated desktop/mobile browser verified original/couple copy, same card, limit and combined labels/totals
+- [ ] Live RSVP save-to-dashboard and device notification delivery — not exercised; use permitted isolated fixtures, never customer records
+
 ## RSVP browser duplicate protection
 - [x] Inspect existing form, storage, access gates, translations and owner notifications; fingerprint existing RSVP fields
 - [x] Add nullable anonymous hash and invitation/hash uniqueness without modifying existing records

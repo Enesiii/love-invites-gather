@@ -1,5 +1,6 @@
 import { OwnerNotifications } from "@/components/OwnerNotifications";
 import { invitationUrl } from "@/lib/invitation-url";
+import { coupleInvitationUrl, rsvpSourceLabel } from "@/lib/couple-invitation";
 import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { LANGUAGE_NAMES, invitationLanguage } from "@/lib/invitation-language";
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
@@ -266,13 +267,14 @@ function Manage() {
     const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
     const label = { pending: "Në pritje", approved: "E aprovuar", rejected: "Refuzuar" };
     const rows = [
-      ["Emri", "Statusi", "Persona", "Mesazhi", "Data"],
+      ["Emri", "Statusi", "Persona", "Mesazhi", "Data", "Ftesa"],
       ...shown.map((r) => [
         r.guest_name,
         label[statusOf(r)],
         String(r.attending ? r.guest_count : 0),
         r.note ?? "",
         formatDateTime(r.created_at),
+        rsvpSourceLabel(r.source),
       ]),
     ];
     const blob = new Blob(["\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\n")], {
@@ -461,6 +463,12 @@ function Manage() {
                   >
                     <Copy className="mr-2 h-4 w-4" /> Kopjo lidhjen
                   </DropdownMenuItem>
+                  <DropdownMenuItem onClick={async () => {
+                    try { await navigator.clipboard.writeText(coupleInvitationUrl(inv.canonical_path!)); toast.success("Lidhja për çift u kopjua."); }
+                    catch { toast.error("Lidhja nuk u kopjua. Provoni përsëri."); }
+                  }}>
+                    <Copy className="mr-2 h-4 w-4" /> Kopjo lidhje për Çift
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -637,6 +645,7 @@ function Manage() {
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="font-medium">{r.guest_name}</span>
                               <Badge r={r} />
+                              <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground">{rsvpSourceLabel(r.source)}</span>
                             </div>
                             <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                               <Users className="h-3.5 w-3.5" />
@@ -736,6 +745,12 @@ function Manage() {
                   }}
                 >
                   <Copy className="mr-1.5 h-4 w-4" /> Kopjo lidhjen
+                </Button>
+                <Button size="sm" variant="outline" className="mt-2 w-full" onClick={async () => {
+                  try { await navigator.clipboard.writeText(coupleInvitationUrl(inv.canonical_path!)); toast.success("Lidhja për çift u kopjua."); }
+                  catch { toast.error("Lidhja nuk u kopjua. Provoni përsëri."); }
+                }}>
+                  <Copy className="mr-1.5 h-4 w-4" /> Kopjo lidhje për Çift
                 </Button>
               </section>
               <InvitationQrPanel language={inv.language} url={link} defaultNames={`${inv.partner_one} ${invitationTexts[invitationLanguage(inv.language)].and} ${inv.partner_two}`} />

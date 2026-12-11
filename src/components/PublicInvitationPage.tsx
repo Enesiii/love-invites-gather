@@ -19,15 +19,16 @@ import { KanaMusic, KanaOpening } from "@/components/KanaOpening";
 import { SynetiMusic, SynetiOpening } from "@/components/SynetiOpening";
 import { useKanaText } from "@/lib/kanagjegji-i18n";
 import { useSynetiText } from "@/lib/syneti-i18n";
+import { coupleInvitationTexts, validCoupleCount } from "@/lib/couple-invitation";
 
 import type { getCanonicalInvitation } from "@/lib/invitations.functions";
 type PublicInvitation = NonNullable<Awaited<ReturnType<typeof getCanonicalInvitation>>>;
 
-export function PublicInvitationPage({ inv }: { inv: PublicInvitation }) {
-  return <InvitationLanguageProvider lang={invitationLanguage(inv.language)}><InviteContent inv={inv} /></InvitationLanguageProvider>;
+export function PublicInvitationPage({ inv, couple = false }: { inv: PublicInvitation; couple?: boolean }) {
+  return <InvitationLanguageProvider lang={invitationLanguage(inv.language)}><InviteContent inv={inv} couple={couple} /></InvitationLanguageProvider>;
 }
 
-function InviteContent({ inv }: { inv: PublicInvitation }) {
+function InviteContent({ inv, couple }: { inv: PublicInvitation; couple: boolean }) {
   const { lang } = useI18n();
   const guest = invitationTexts[lang];
   const submit = useServerFn(submitRsvp);
@@ -35,8 +36,9 @@ function InviteContent({ inv }: { inv: PublicInvitation }) {
   const receipt = rsvpReceiptTexts[lang];
   const [name, setName] = useState("");
   const [attending, setAttending] = useState<boolean | null>(null);
-  const [count, setCount] = useState(1);
-  const [countText, setCountText] = useState("1");
+  const [count, setCount] = useState(couple ? 2 : 1);
+  const [countText, setCountText] = useState(couple ? "2" : "1");
+  const [countError, setCountError] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [browserStatus, setBrowserStatus] = useState<"checking" | "ready" | "recorded" | "error">("checking");
@@ -49,12 +51,12 @@ function InviteContent({ inv }: { inv: PublicInvitation }) {
     if (!opened || inv.closed_at) return;
     let current = true;
     setBrowserStatus("checking");
-    void checkStatus({ data: { id: inv.id } }).then(
+    void checkStatus({ data: { id: inv.id, ...(couple ? { source: "couple" } : {}) } }).then(
       result => { if (current) setBrowserStatus(result.recorded ? "recorded" : "ready"); },
       () => { if (current) setBrowserStatus("error"); },
     );
     return () => { current = false; };
-  }, [opened, inv.id, inv.closed_at, checkStatus, checkAttempt]);
+  }, [opened, inv.id, inv.closed_at, couple, checkStatus, checkAttempt]);
   const { k } = useKanaText();
   const { s } = useSynetiText();
   const kana = inv.category === "kanagjegji";
@@ -77,11 +79,15 @@ function InviteContent({ inv }: { inv: PublicInvitation }) {
       toast.error(tx.chooseAttend);
       return;
     }
+    if (couple && attending && !validCoupleCount(Number(countText))) {
+      setCountError(true);
+      return;
+    }
     submitting.current = true;
     setBusy(true);
     try {
       const res = await submit({
-        data: { invitation_id: inv.id, guest_name: name, attending, guest_count: count, note, update: editing },
+        data: { invitation_id: inv.id, guest_name: name, attending, guest_count: couple && attending ? Number(countText) : count, note, update: editing, ...(couple ? { source: "couple" } : {}) },
       });
       setEditing(false);
       // Setting off: guests may answer again, as before.
@@ -128,6 +134,8 @@ function InviteContent({ inv }: { inv: PublicInvitation }) {
               <Button type="button" variant="outline" onClick={() => setCheckAttempt(n => n + 1)}>{receipt.retry}</Button>
             </div>
           ) : (
+            <>
+            {couple && <p className="mt-4 rounded-lg border border-border bg-card/50 px-4 py-3 text-center text-sm leading-relaxed">{coupleInvitationTexts[lang].message}</p>}
             <form onSubmit={onSubmit} className="mt-4 space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="n">{tx.name}</Label>
@@ -151,23 +159,28 @@ function InviteContent({ inv }: { inv: PublicInvitation }) {
                     pattern="[0-9]*"
                     placeholder={tx.count}
                     value={countText}
+                    aria-invalid={couple && countError ? true : undefined}
+                    aria-describedby={couple && countError ? "couple-count-error" : undefined}
                     onChange={(e) => {
                       const v = e.target.value.replace(/\D/g, "").slice(0, 2);
                       setCountText(v);
-                      if (v) setCount(Math.min(20, Math.max(1, Number(v))));
+                      if (couple) { setCountError(!validCoupleCount(Number(v))); if (validCoupleCount(Number(v))) setCount(Number(v)); }
+                      else if (v) setCount(Math.min(20, Math.max(1, Number(v))));
                     }}
-                    onBlur={() => { if (!countText) setCountText(String(count)); else setCountText(String(Math.min(20, Math.max(1, Number(countText))))); }}
+                    onBlur={() => { if (couple) { setCountError(!validCoupleCount(Number(countText))); return; } if (!countText) setCountText(String(count)); else setCountText(String(Math.min(20, Math.max(1, Number(countText))))); }}
                   />
+                  {couple && countError && <p id="couple-count-error" role="alert" className="text-sm">{coupleInvitationTexts[lang].invalidCount}</p>}
                 </div>
               ) : null}
               <div className="space-y-2">
                 <Label htmlFor="note">{tx.note}</Label>
                 <Textarea id="note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} />
               </div>
-          <Button type="submit" disabled={busy} className="w-full">
+          <Button type="submit" disabled={busy || (couple && attending === true && !validCoupleCount(Number(countText)))} className="w-full">
                 {busy ? tx.sending : tx.send}
               </Button>
             </form>
+            </>
           )}
         </section>
         <div className="invitation-support">

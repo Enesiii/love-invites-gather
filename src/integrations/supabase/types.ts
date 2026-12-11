@@ -684,6 +684,7 @@ export type Database = {
           invitation_id: string
           note: string | null
           push_status: string | null
+          source: string
         }
         ComputedFields: never
         Insert: {
@@ -698,6 +699,7 @@ export type Database = {
           invitation_id: string
           note?: string | null
           push_status?: string | null
+          source?: string
         }
         Update: {
           approval?: string
@@ -711,6 +713,7 @@ export type Database = {
           invitation_id?: string
           note?: string | null
           push_status?: string | null
+          source?: string
         }
         Relationships: [
           {

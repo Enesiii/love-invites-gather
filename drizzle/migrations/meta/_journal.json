@@ -176,6 +176,13 @@
       "when": 1796929366769,
       "tag": "0024_rsvp_one_time_setting",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796982315003,
+      "tag": "0025_couple_rsvp_source",
+      "breakpoints": true
     }
   ]
 }

@@ -4,3 +4,5 @@
 - All public guest reads resolve through public-invitation.server.ts and no-store access gates (activation, order status, archive, pause, 30-day expiry); RSVP writes use the same eligibility rule. Why: canonical routes and redirects must never reveal inactive invitations or stale paid access.
 - Owner RSVP push uses owner_push_subscriptions (service_role only), authorized by manage_token; sent after RSVP insert, never blocking it. Why: owners only, one send per RSVP.
 - RSVP browser identity applies only when invitations.rsvp_one_time is on (owner toggle, default off): invitation-specific HttpOnly random cookie, hashed nullable RSVP key with composite unique constraint; same browser may update its own reply via explicit update. When off, plain inserts with no cookie. Why: owner chooses; existing rows untouched.
+
+- Couple links use the original canonical path with validated `?couple=1`; render the same InvitationCard, store `rsvps.source` on the original invitation_id, and domain-separate couple browser cookies/hashes. Why: one live content source and dashboard, independent RSVP identity without duplicate orders.

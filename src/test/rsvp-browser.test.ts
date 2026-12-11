@@ -18,6 +18,7 @@ vi.mock("@tanstack/react-start/server", () => ({
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { from: mocks.from } }));
 vi.mock("@/lib/owner-push.server", () => ({ notifyOwnerOfRsvp: mocks.notify }));
 import { getRsvpBrowserStatus, submitRsvp } from "@/lib/invitations.functions";
+import { coupleInvitationTexts } from "@/lib/couple-invitation";
 import { readRsvpBrowserToken, rsvpCookieName, rsvpTokenHash } from "@/lib/rsvp-browser.server";
 
 const id = "00000000-0000-4000-8000-000000000001";
@@ -28,11 +29,12 @@ let failWrite: boolean;
 let inactive: boolean;
 let oneTime: boolean;
 let inserts: unknown[];
+let language: "sq" | "sr" | "tr" | "en";
 const input = (invitation_id = id) => ({ data: { invitation_id, guest_name: "Enes Smaili", attending: true, guest_count: 2, note: "Ju faleminderit" } });
 
 beforeEach(() => {
   vi.stubGlobal("crypto", webcrypto);
-  vi.clearAllMocks(); mocks.cookies.clear(); rows = new Map(); failWrite = false; inactive = false; oneTime = true; inserts = [];
+  vi.clearAllMocks(); mocks.cookies.clear(); rows = new Map(); failWrite = false; inactive = false; oneTime = true; inserts = []; language = "sq";
   mocks.header.mockReturnValue("https://ftesa-jone.com");
   mocks.setCookie.mockImplementation((name: string, value: string) => mocks.cookies.set(name, value));
   mocks.from.mockImplementation((table: string) => {
@@ -60,7 +62,7 @@ beforeEach(() => {
         return Promise.resolve({ data: [{ id: record.id }], error: null });
       },
       maybeSingle: async () => {
-        if (table === "invitations") return { data: inactive ? null : { id: filters["id"], activated_at: "2026-01-01", archived_at: null, closed_at: null, event_date: "2099-06-15", rsvp_one_time: oneTime }, error: null };
+        if (table === "invitations") return { data: inactive ? null : { id: filters["id"], activated_at: "2026-01-01", archived_at: null, closed_at: null, event_date: "2099-06-15", rsvp_one_time: oneTime, language }, error: null };
         if (table === "payment_orders") return { data: { status: "paid" }, error: null };
         const row = rows.get(`${filters["invitation_id"]}:${filters["browser_token_hash"]}`);
         return { data: row ? { id: row.id } : null, error: null };
@@ -161,5 +163,46 @@ describe("invitation-specific browser RSVP protection (isolated storage)", () =>
     expect(inserts[0]).not.toHaveProperty("browser_token_hash");
     expect(mocks.setCookie).not.toHaveBeenCalled();
     expect(mocks.notify).toHaveBeenCalledTimes(2);
+  });
+});
+
+
+describe("couple RSVP source on the original invitation (isolated)", () => {
+  it.each(["sq", "sr", "tr", "en"] as const)("rejects more than two with the saved %s language, before storing or notifying", async lang => {
+    language = lang; oneTime = false;
+    for (const guest_count of [0, 3, 20, 21, 2000, 1.5]) {
+      await expect(submitRsvp({ data: { ...input().data, source: "couple", guest_count } })).rejects.toThrow(coupleInvitationTexts[lang].invalidCount);
+    }
+    expect(inserts).toHaveLength(0); expect(mocks.notify).not.toHaveBeenCalled();
+  });
+  it("keeps both sources under the same invitation, with independent one-time cookies and updates", async () => {
+    await getRsvpBrowserStatus({ data: { id } });
+    const first = await submitRsvp(input());
+    await getRsvpBrowserStatus({ data: { id, source: "couple" } });
+    const couple = await submitRsvp({ data: { ...input().data, source: "couple" } });
+    expect(couple.rsvpId).not.toBe(first.rsvpId);
+    expect(rows.size).toBe(2);
+    expect(readRsvpBrowserToken(id, "couple")).not.toBe(readRsvpBrowserToken(id));
+    expect([...rows.values()]).toEqual(expect.arrayContaining([expect.objectContaining({ invitation_id: id, source: "couple", guest_count: 2 })]));
+    expect((await getRsvpBrowserStatus({ data: { id, source: "couple" } })).recorded).toBe(true);
+    const updated = await submitRsvp({ data: { ...input().data, source: "couple", guest_count: 1, update: true } });
+    expect(updated.rsvpId).toBe(couple.rsvpId);
+    expect(rows.size).toBe(2);
+    expect([...rows.values()].find(r => r.id === first.rsvpId)?.guest_count).toBe(2);
+    expect([...rows.values()].find(r => r.id === couple.rsvpId)?.guest_count).toBe(1);
+    expect(mocks.notify).toHaveBeenCalledTimes(2);
+  });
+  it("scopes hashes by source even if cookie tokens are identical", async () => {
+    const token = "a".repeat(64);
+    expect(await rsvpTokenHash(token, "couple")).not.toBe(await rsvpTokenHash(token));
+  });
+  it("keeps main maximum twenty and accepts couple declines with zero stored attendees", async () => {
+    oneTime = false;
+    await submitRsvp({ data: { ...input().data, guest_count: 20 } });
+    await submitRsvp({ data: { ...input().data, source: "couple", attending: false } });
+    expect(inserts[0]).toMatchObject({ invitation_id: id, guest_count: 20 });
+    expect(inserts[1]).toMatchObject({ invitation_id: id, source: "couple", attending: false, guest_count: 0 });
+    expect(() => submitRsvp({ data: { ...input().data, guest_count: 21 } })).toThrow();
+    expect(mocks.setCookie).not.toHaveBeenCalled();
   });
 });

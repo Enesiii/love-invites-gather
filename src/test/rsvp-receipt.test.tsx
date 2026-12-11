@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { coupleInvitationTexts } from "@/lib/couple-invitation";
 import { rsvpReceiptTexts } from "@/lib/rsvp-receipt";
 import { invitationTexts } from "@/lib/invitation-text";
 import { I18nProvider } from "@/lib/i18n";
@@ -77,5 +78,41 @@ describe("RSVP receipt and preserved guest form", () => {
     fireEvent.click(screen.getByRole("button", { name: rsvpReceiptTexts.sq.retry }));
     await waitFor(() => expect(screen.getByRole("heading", { name: rsvpReceiptTexts.sq.title })).toBeVisible());
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+});
+
+describe("couple link reuses the existing form", () => {
+  it.each(["sq", "sr", "tr", "en"] as const)("shows the exact couple message in saved %s and defaults to two", async language => {
+    render(<PublicInvitationPage inv={{ ...invitation, language }} couple />); open();
+    await screen.findByRole("textbox", { name: invitationTexts[language].guestName });
+    expect(screen.getByText(coupleInvitationTexts[language].message, { exact: true })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: invitationTexts[language].yes }));
+    expect(screen.getByRole("textbox", { name: invitationTexts[language].count })).toHaveValue("2");
+    expect(api.status).toHaveBeenCalledWith({ data: { id: invitation.id, source: "couple" } });
+  });
+  it("blocks three in the form and saves two with the couple source and original invitation id", async () => {
+    render(<PublicInvitationPage inv={invitation} couple />); open();
+    const tx = invitationTexts.sq;
+    fireEvent.change(await screen.findByRole("textbox", { name: tx.guestName }), { target: { value: "Couple Guest" } });
+    fireEvent.click(screen.getByRole("button", { name: tx.yes }));
+    const count = screen.getByRole("textbox", { name: tx.count });
+    fireEvent.change(count, { target: { value: "3" } });
+    expect(screen.getByRole("alert")).toHaveTextContent(coupleInvitationTexts.sq.invalidCount);
+    expect(screen.getByRole("button", { name: tx.send })).toBeDisabled();
+    fireEvent.submit(screen.getByRole("button", { name: tx.send }).closest("form")!);
+    expect(api.submit).not.toHaveBeenCalled();
+    fireEvent.change(count, { target: { value: "2" } });
+    fireEvent.click(screen.getByRole("button", { name: tx.send }));
+    await waitFor(() => expect(api.submit).toHaveBeenCalledWith({ data: { invitation_id: invitation.id, guest_name: "Couple Guest", attending: true, guest_count: 2, note: "", update: false, source: "couple" } }));
+  });
+  it("keeps the main form without a couple message and permits twenty", async () => {
+    render(<PublicInvitationPage inv={invitation} />); open();
+    const tx = invitationTexts.sq;
+    fireEvent.change(await screen.findByRole("textbox", { name: tx.guestName }), { target: { value: "Main Guest" } });
+    expect(screen.queryByText(coupleInvitationTexts.sq.message)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: tx.yes }));
+    fireEvent.change(screen.getByRole("textbox", { name: tx.count }), { target: { value: "20" } });
+    fireEvent.click(screen.getByRole("button", { name: tx.send }));
+    await waitFor(() => expect(api.submit).toHaveBeenCalledWith({ data: { invitation_id: invitation.id, guest_name: "Main Guest", attending: true, guest_count: 20, note: "", update: false } }));
   });
 });
