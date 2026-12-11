@@ -2,7 +2,7 @@ import type { Lang } from "@/lib/i18n";
 import { invitationUrl } from "@/lib/invitation-url";
 
 export type RsvpSource = "main" | "couple";
-export const rsvpSourceLabel = (source: string) => source === "couple" ? "Pozivnica za par" : "Glavna pozivnica";
+export const rsvpSourceLabel = (source: string) => source === "couple" ? "Ftesa për çift" : "Ftesa kryesore";
 export const coupleInvitationUrl = (path: string) => `${invitationUrl(path)}?couple=1`;
 export const coupleInvitationTexts: Record<Lang, { message: string; invalidCount: string }> = {
   sq: {

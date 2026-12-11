@@ -46,6 +46,6 @@ describe("couple URL and one existing owner guest list", () => {
     expect(data?.attendingGuests).toBe(9);
     expect(data?.attendingResponses).toBe(2);
     expect(data?.declined).toBe(1);
-    expect(data?.rsvps.map(r => rsvpSourceLabel(r.source))).toEqual(["Glavna pozivnica", "Pozivnica za par", "Pozivnica za par"]);
+    expect(data?.rsvps.map(r => rsvpSourceLabel(r.source))).toEqual(["Ftesa kryesore", "Ftesa për çift", "Ftesa për çift"]);
   });
 });
