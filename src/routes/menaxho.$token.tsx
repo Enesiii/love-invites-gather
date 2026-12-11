@@ -17,7 +17,6 @@ import {
   Copy,
   Download,
   ExternalLink,
-  Heart,
   LayoutGrid,
   MapPin,
   Pencil,
@@ -317,9 +316,7 @@ function Manage() {
   const nav = (
     <nav className="flex h-full flex-col">
       <Link to="/" className="flex items-center gap-2 px-4 py-5">
-        <span className="flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-          <Heart className="h-4 w-4 fill-current" />
-        </span>
+        <img src="/logo-fj.png" alt="" aria-hidden="true" width="32" height="32" className="h-8 w-8 rounded-full" />
         <span className="font-display text-lg">Ftesa Jonë</span>
       </Link>
       <p className="px-4 pb-2 text-xs text-muted-foreground">{t("Platformi")}</p>

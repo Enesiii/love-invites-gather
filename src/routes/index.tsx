@@ -319,7 +319,7 @@ function Index() {
       </main>
       <footer className="home-footer home-container">
         <Link to="/" className="home-brand font-display">
-          <Heart className="h-4 w-4 text-primary" aria-hidden="true" /> Ftesa Jonë.
+          <img src="/logo-fj.png" alt="" aria-hidden="true" width="16" height="16" className="h-4 w-4 rounded-full" /> Ftesa Jonë.
         </Link>
         <span>{t.footer.tagline}</span>
         <Button
