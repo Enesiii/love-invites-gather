@@ -190,6 +190,13 @@
       "when": 1797238726315,
       "tag": "0026_homepage_tutorial_content",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797239419790,
+      "tag": "0027_restrict_homepage_tutorial_image_downloads",
+      "breakpoints": true
     }
   ]
 }

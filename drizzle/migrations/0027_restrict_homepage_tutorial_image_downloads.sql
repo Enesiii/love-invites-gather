@@ -1,0 +1,1 @@
+DROP POLICY "Visitors can read homepage tutorial images" ON storage.objects;
