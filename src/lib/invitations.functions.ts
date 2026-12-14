@@ -455,37 +455,10 @@ export const uploadGuestMedia = createServerFn({ method: "POST" })
       })
       .parse(input),
   )
-  .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: inv } = await supabaseAdmin
-      .from("invitations")
-      .select("id, closed_at, activated_at, category")
-      .eq("id", data.invitation_id)
-      .is("archived_at", null)
-      .maybeSingle();
-    if (!inv || !inv.activated_at) throw new Error("Ftesa nuk u gjet.");
-    if (inv.closed_at) throw new Error("Kjo ftesë ka përfunduar.");
-    if (inv.category === "kanagjegji" || inv.category === "syneti") {
-      const { data: existing } = await supabaseAdmin.from("event_photos").select("path").eq("invitation_id", inv.id);
-      const videos = (existing ?? []).filter((r) => /\.(mp4|webm|mov)$/i.test(r.path)).length;
-      const photos = (existing ?? []).length - videos;
-      const isVideo = data.type.startsWith("video/");
-      if (isVideo && videos >= KANAGJEGJI_UPLOAD_LIMITS.videos) throw new Error("KANA_VIDEO_LIMIT");
-      if (!isVideo && photos >= KANAGJEGJI_UPLOAD_LIMITS.photos) throw new Error("KANA_PHOTO_LIMIT");
-    }
-    const { count } = await supabaseAdmin
-      .from("event_photos")
-      .select("id", { count: "exact", head: true })
-      .eq("invitation_id", inv.id);
-    if ((count ?? 0) >= 500) throw new Error("Albumi është plot.");
-    const bin = Uint8Array.from(atob(data.base64), (c) => c.charCodeAt(0));
-    const path = `${inv.id}/${crypto.randomUUID()}.${GUEST_TYPES[data.type]}`;
-    const { error } = await supabaseAdmin.storage
-      .from("event-photos")
-      .upload(path, bin, { contentType: data.type });
-    if (error) throw new Error("Skedari nuk u ngarkua.");
-    await supabaseAdmin.from("event_photos").insert({ invitation_id: inv.id, path });
-    return { ok: true };
+  // Guest media uploads are retired: anonymous visitors cannot prove permission
+  // to add files to an invitation, so this endpoint always refuses.
+  .handler(async (): Promise<{ ok: true }> => {
+    throw new Error("Ngarkimi i skedarëve nuk është i disponueshëm.");
   });
 
 export const deletePhoto = createServerFn({ method: "POST" })
