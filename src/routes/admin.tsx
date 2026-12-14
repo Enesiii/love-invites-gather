@@ -3,7 +3,6 @@ import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { useState } from "react";
 import { z } from "zod";
 import { AdminWorkspace } from "@/components/AdminWorkspace";
-import { AdminHomepageTutorial } from "@/components/AdminHomepageTutorial";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -117,7 +116,7 @@ function AdminPage() {
   const [reminders, setReminders] = useState<ReminderStats | null>(null);
   const [kana, setKana] = useState<KanaPackageRow[] | null>(null);
   const [syneti, setSyneti] = useState<SynetiPackageRow[] | null>(null);
-  const [view, setView] = useState<"invitations" | "orders" | "payments" | "settings" | "reminders" | "kana" | "syneti" | "tutorial">("invitations");
+  const [view, setView] = useState<"invitations" | "orders" | "payments" | "settings" | "reminders" | "kana" | "syneti">("invitations");
   const [busy, setBusy] = useState(false);
   const [filter, setFilter] = useState<Status | "all">("all");
   const [payFilter, setPayFilter] = useState<PaymentOrderStatus | "all">("all");
@@ -316,13 +315,11 @@ function AdminPage() {
             <Button variant={view === "reminders" ? "default" : "outline"} onClick={() => setView("reminders")}><BellRing className="h-4 w-4" />Wedding Reminders</Button>
             <Button variant={view === "kana" ? "default" : "outline"} onClick={() => setView("kana")}>Paketat Kanagjegji</Button>
             <Button variant={view === "syneti" ? "default" : "outline"} onClick={() => setView("syneti")}>Paketa Syneti</Button>
-            <Button variant={view === "tutorial" ? "default" : "outline"} onClick={() => setView("tutorial")}>Si të krijoni ftesën</Button>
             <Button variant="ghost" disabled={busy} onClick={() => load()}><RefreshCw className="h-4 w-4" />{busy ? "Duke ngarkuar…" : "Rifresko"}</Button>
             <Button variant="ghost" onClick={() => { setOrders(null); setKey(""); setLoginError(null); }}><LogOut className="h-4 w-4" />Dil</Button>
           </div>
           {loginError && <p role="alert" className="mt-3 text-sm text-destructive">{loginError}</p>}
           {view === "invitations" && <AdminWorkspace credential={key.trim()} />}
-          {view === "tutorial" && <AdminHomepageTutorial credential={key.trim()} />}
           {view === "orders" && (
           <>
           <h2 className="mt-6 font-display text-2xl">Kërkesat e porosive</h2>

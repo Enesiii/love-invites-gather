@@ -32,11 +32,8 @@ import { useKanaText } from "@/lib/kanagjegji-i18n";
 import { useSynetiText } from "@/lib/syneti-i18n";
 import stationery from "@/assets/home-stationery.webp";
 import heroBackground from "@/assets/golden-roses-hero.png.asset.json";
-import { HomepageTutorialSection } from "@/components/HomepageTutorial";
-import { homepageTutorialQueryOptions } from "@/lib/homepage-tutorial.queries";
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => context.queryClient.ensureQueryData(homepageTutorialQueryOptions),
   head: () => ({
     meta: [
       { title: "Ftesa Jonë — ftesa dixhitale elegante në Kosovë" },
@@ -285,7 +282,6 @@ function Index() {
           </div>
         </section>
         <HomePricing />
-        <HomepageTutorialSection />
         <section id="pyetje" className="home-section faq-section">
           <div className="home-container faq-layout">
             <div>
