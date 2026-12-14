@@ -16,7 +16,12 @@ function checkKey(key: string) {
   }
 }
 
-const rsvpIdSchema = z.object({ rsvpId: z.string().uuid() });
+const rsvpIdSchema = z.object({ rsvpId: z.string().uuid(), proof: z.string().min(20).max(100) });
+
+async function verify(data: { rsvpId: string; proof: string }) {
+  const { requireRsvpProof } = await import("@/lib/rsvp-proof.server");
+  await requireRsvpProof(data.rsvpId, data.proof);
+}
 
 // Mysafiri zgjodhi një opsion kalendari pas konfirmimit — ruajet për statistikat e adminit.
 export const recordCalendarChoice = createServerFn({ method: "POST" })
@@ -24,6 +29,7 @@ export const recordCalendarChoice = createServerFn({ method: "POST" })
     rsvpIdSchema.extend({ choice: z.enum(["google", "ics"]) }).parse(input),
   )
   .handler(async ({ data }) => {
+    await verify(data);
     const supabaseAdmin = await getAdmin();
     const { error } = await supabaseAdmin
       .from("rsvps")
@@ -46,6 +52,7 @@ const pushSchema = rsvpIdSchema.extend({
 export const savePushSubscription = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => pushSchema.parse(input))
   .handler(async ({ data }) => {
+    await verify(data);
     const supabaseAdmin = await getAdmin();
     const { data: rsvp } = await supabaseAdmin
       .from("rsvps")
@@ -87,6 +94,7 @@ export const savePushSubscription = createServerFn({ method: "POST" })
 export const declinePush = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => rsvpIdSchema.parse(input))
   .handler(async ({ data }) => {
+    await verify(data);
     const supabaseAdmin = await getAdmin();
     await supabaseAdmin
       .from("rsvps")

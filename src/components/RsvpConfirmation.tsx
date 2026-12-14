@@ -41,7 +41,7 @@ function urlBase64ToUint8Array(base64: string) {
 }
 
 // Ekrani i konfirmimit pas RSVP: opsione kalendari + njoftime push (opsionale).
-export function RsvpConfirmation({ inv, rsvpId, onClose }: { inv: ConfirmationInvitation; rsvpId: string; onClose: () => void }) {
+export function RsvpConfirmation({ inv, rsvpId, proof, onClose }: { inv: ConfirmationInvitation; rsvpId: string; proof: string; onClose: () => void }) {
   const { lang } = useI18n();
   const tx = invitationTexts[lang].confirmation;
   const recordChoice = useServerFn(recordCalendarChoice);
@@ -64,12 +64,12 @@ export function RsvpConfirmation({ inv, rsvpId, onClose }: { inv: ConfirmationIn
 
   function onGoogleCalendar() {
     window.open(googleCalendarUrl(event), "_blank", "noopener,noreferrer");
-    void recordChoice({ data: { rsvpId, choice: "google" } });
+    void recordChoice({ data: { rsvpId, proof, choice: "google" } });
   }
 
   function onDownloadIcs() {
     downloadIcs(event);
-    void recordChoice({ data: { rsvpId, choice: "ics" } });
+    void recordChoice({ data: { rsvpId, proof, choice: "ics" } });
   }
 
   async function onEnablePush() {
@@ -101,6 +101,7 @@ export function RsvpConfirmation({ inv, rsvpId, onClose }: { inv: ConfirmationIn
       await saveSubscription({
         data: {
           rsvpId,
+          proof,
           endpoint: subscription.endpoint,
           p256dh: toB64(key),
           auth: toB64(auth),
@@ -117,7 +118,7 @@ export function RsvpConfirmation({ inv, rsvpId, onClose }: { inv: ConfirmationIn
   async function onDeclinePush() {
     setPushState("declined");
     try {
-      await decline({ data: { rsvpId } });
+      await decline({ data: { rsvpId, proof } });
     } catch {
       // Refuzimi mbetet vendor edhe nëse ruajtja dështon.
     }

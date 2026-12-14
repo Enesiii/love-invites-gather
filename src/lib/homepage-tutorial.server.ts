@@ -12,7 +12,7 @@ export async function signHomepageTutorialImages(
   const paths = [...new Set(content.steps.flatMap((step) => (step.imagePath ? [step.imagePath] : [])))];
   const entries = await Promise.all(
     paths.map(async (path) => {
-      const result = await db.storage.from(HOMEPAGE_TUTORIAL_BUCKET).createSignedUrl(path, 3600);
+      const result = await db.storage.from(HOMEPAGE_TUTORIAL_BUCKET).createSignedUrl(path, 300);
       if (result.error || !result.data?.signedUrl) return null;
       const signed = new URL(result.data.signedUrl);
       const browserBase = process.env["VITE_SUPABASE_URL"];

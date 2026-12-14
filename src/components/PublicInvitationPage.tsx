@@ -45,7 +45,7 @@ function InviteContent({ inv, couple }: { inv: PublicInvitation; couple: boolean
   const [checkAttempt, setCheckAttempt] = useState(0);
   const submitting = useRef(false);
   const [editing, setEditing] = useState(false);
-  const [rsvpId, setRsvpId] = useState<string | null>(null);
+  const [rsvpId, setRsvpId] = useState<{ id: string; proof: string } | null>(null);
   const [opened, setOpened] = useState(false);
   useEffect(() => {
     if (!opened || inv.closed_at) return;
@@ -93,7 +93,7 @@ function InviteContent({ inv, couple }: { inv: PublicInvitation; couple: boolean
       // Setting off: guests may answer again, as before.
       setBrowserStatus(res.oneTime === false ? "ready" : "recorded");
       if (!res.oneTime) toast.success(receipt.title);
-      if (attending && !res.duplicate && res.rsvpId) setRsvpId(res.rsvpId);
+      if (attending && !res.duplicate && res.rsvpId) setRsvpId({ id: res.rsvpId, proof: res.rsvpProof });
     } catch (err) {
       toast.error(guest.error);
     } finally {
@@ -123,7 +123,7 @@ function InviteContent({ inv, couple }: { inv: PublicInvitation; couple: boolean
                 <Button type="button" variant="outline" onClick={() => { setEditing(true); setRsvpId(null); setBrowserStatus("ready"); }}>{receipt.update}</Button>
               </div>
               {rsvpId && (
-              <RsvpConfirmation inv={inv} rsvpId={rsvpId} onClose={() => setRsvpId(null)} />
+              <RsvpConfirmation inv={inv} rsvpId={rsvpId.id} proof={rsvpId.proof} onClose={() => setRsvpId(null)} />
               )}
             </>
           ) : browserStatus === "checking" ? (

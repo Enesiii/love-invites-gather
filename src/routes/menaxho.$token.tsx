@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv";
 import { OwnerNotifications } from "@/components/OwnerNotifications";
 import { DashboardLanguage, dt, useDt } from "@/lib/dashboard-i18n";
 import { categoryInvitationDate } from "@/lib/category-invitation-date";
@@ -272,7 +273,7 @@ function Manage() {
     }
   };
   const exportCsv = () => {
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const esc = csvCell;
     const label = { pending: t("Në pritje"), approved: t("E aprovuar"), rejected: t("Refuzuar") };
     const rows = [
       ["Emri", "Statusi", "Persona", "Mesazhi", "Data", "Ftesa"].map((h) => t(h)),

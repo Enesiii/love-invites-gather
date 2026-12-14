@@ -120,7 +120,7 @@ export const submitRsvp = createServerFn({ method: "POST" })
       } catch (e) {
         console.error("owner RSVP notification failed", e);
       }
-      return { ok: true, rsvpId: inserted.id, duplicate: false, updated: false, oneTime: false };
+      return { ok: true, rsvpId: inserted.id, rsvpProof: await (await import("@/lib/rsvp-proof.server")).rsvpProof(inserted.id), duplicate: false, updated: false, oneTime: false };
     }
     const token = browser.readRsvpBrowserToken(data.invitation_id, data.source);
     if (!token) throw new Error("Rihapni ftesën për të dërguar përgjigjen.");
@@ -130,7 +130,7 @@ export const submitRsvp = createServerFn({ method: "POST" })
         .eq("invitation_id", data.invitation_id).eq("source", data.source).eq("browser_token_hash", hash).select("id");
       if (error) throw new Error("Përgjigja nuk u ruajt. Provoni përsëri.");
       const id = changed?.[0]?.id;
-      if (id) return { ok: true, rsvpId: id, duplicate: false, updated: true, oneTime };
+      if (id) return { ok: true, rsvpId: id, rsvpProof: await (await import("@/lib/rsvp-proof.server")).rsvpProof(id), duplicate: false, updated: true, oneTime };
     }
     const { data: rows, error } = await supabaseAdmin
       .from("rsvps")
@@ -146,7 +146,7 @@ export const submitRsvp = createServerFn({ method: "POST" })
         .eq("invitation_id", data.invitation_id).eq("source", data.source).eq("browser_token_hash", hash).maybeSingle();
       if (existing.error || !existing.data) throw new Error("Përgjigja nuk u ruajt. Provoni përsëri.");
       browser.writeRsvpBrowserToken(data.invitation_id, token, true, data.source);
-      return { ok: true, rsvpId: existing.data.id, duplicate: true, updated: false, oneTime };
+      return { ok: true, rsvpId: existing.data.id, rsvpProof: await (await import("@/lib/rsvp-proof.server")).rsvpProof(existing.data.id), duplicate: true, updated: false, oneTime };
     }
     browser.writeRsvpBrowserToken(data.invitation_id, token, true, data.source);
     try {
@@ -155,7 +155,7 @@ export const submitRsvp = createServerFn({ method: "POST" })
     } catch (e) {
       console.error("owner RSVP notification failed", e);
     }
-    return { ok: true, rsvpId: row.id, duplicate: false, updated: false, oneTime };
+    return { ok: true, rsvpId: row.id, rsvpProof: await (await import("@/lib/rsvp-proof.server")).rsvpProof(row.id), duplicate: false, updated: false, oneTime };
   });
 
 const tokenSchema = z.object({ token: z.string().uuid() });
@@ -173,7 +173,7 @@ export const getManageData = createServerFn({ method: "GET" })
     // Paneli i mysafirëve çkyçet vetëm pasi pagesa të konfirmohet.
     if (!inv || !inv.activated_at) return null;
     const cover_url = inv.cover_path
-      ? (await supabaseAdmin.storage.from("event-photos").createSignedUrl(inv.cover_path, 3600)).data?.signedUrl ?? null
+      ? (await supabaseAdmin.storage.from("event-photos").createSignedUrl(inv.cover_path, 300)).data?.signedUrl ?? null
       : null;
     const { data: rsvps } = await supabaseAdmin
       .from("rsvps")
@@ -190,7 +190,7 @@ export const getManageData = createServerFn({ method: "GET" })
     for (const p of photoRows ?? []) {
       const { data: s } = await supabaseAdmin.storage
         .from("event-photos")
-        .createSignedUrl(p.path, 3600);
+        .createSignedUrl(p.path, 300);
       const kind = /\.(mp4|webm|mov)$/i.test(p.path) ? "video" : "image";
       if (s?.signedUrl) photos.push({ id: p.id, url: s.signedUrl, kind, inGallery: p.show_in_gallery });
     }

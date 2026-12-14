@@ -1,3 +1,4 @@
+import { csvCell } from "@/lib/csv";
 import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { useState } from "react";
 import { z } from "zod";
@@ -263,7 +264,7 @@ function AdminPage() {
 
   const shown = orders?.filter((o) => filter === "all" || o.status === filter) ?? [];
   function exportCsv() {
-    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+    const esc = csvCell;
     const header = ["E dërguar", "Partneri 1", "Partneri 2", "Dasma", "Stili", "Telefoni", "Emaili", "Shënime", "Statusi"];
     const rows = shown.map((o) =>
       [

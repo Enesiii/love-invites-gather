@@ -17,6 +17,6 @@ export async function readPublicInvitation(identity: { id: string } | { number: 
   if (!isPublicInvitation(row, order.data?.status ?? null)) return null;
   if (!row.canonical_path || !row.public_number) throw new Error("Ftesa nuk u ngarkua. Provoni përsëri.");
   const { cover_path, activated_at: _a, archived_at: _b, ...rest } = row;
-  const cover_url = cover_path ? (await supabaseAdmin.storage.from("event-photos").createSignedUrl(cover_path, 21600)).data?.signedUrl ?? null : null;
+  const cover_url = cover_path ? (await supabaseAdmin.storage.from("event-photos").createSignedUrl(cover_path, 300)).data?.signedUrl ?? null : null;
   return { ...rest, canonical_path: row.canonical_path, public_number: row.public_number, cover_url, gallery: [] as string[] };
 }

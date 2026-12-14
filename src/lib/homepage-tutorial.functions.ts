@@ -140,7 +140,7 @@ export const uploadAdminHomepageTutorialImage = createServerFn({ method: "POST" 
       upsert: false,
     });
     if (uploaded.error) throw new Error("Fotoja nuk u ngarkua.");
-    const signed = await db.storage.from(HOMEPAGE_TUTORIAL_BUCKET).createSignedUrl(path, 3600);
+    const signed = await db.storage.from(HOMEPAGE_TUTORIAL_BUCKET).createSignedUrl(path, 300);
     if (signed.error || !signed.data?.signedUrl) {
       await db.storage.from(HOMEPAGE_TUTORIAL_BUCKET).remove([path]);
       throw new Error("Parapamja e fotos nuk u krijua.");

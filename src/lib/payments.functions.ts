@@ -283,7 +283,7 @@ export const getPaymentPreview = createServerFn({ method: "GET" })
     if (!row) return null;
     const { cover_path, ...rest } = row;
     const cover_url = cover_path
-      ? (await supabase.storage.from("event-photos").createSignedUrl(cover_path, 3600)).data?.signedUrl ?? null
+      ? (await supabase.storage.from("event-photos").createSignedUrl(cover_path, 300)).data?.signedUrl ?? null
       : null;
     return { ...rest, cover_url, gallery: [] as string[] };
   });
