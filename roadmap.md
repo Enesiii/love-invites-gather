@@ -1,5 +1,11 @@
 # Roadmap
 
+## Homepage “How to Create Your Invitation”
+- [x] Add isolated active public content, four-language steps, ordering and permanent private image storage with signed display URLs; Admin supplies all four images
+- [x] Render the saved section after Pricing with responsive image cards and creation link
+- [x] Add authorized Admin management for visibility, translations, steps, images, preview and saving
+- [x] 164 regression tests passed; desktop/mobile, four languages, Admin edit/add/delete/reorder, private upload/display, save and visibility verified; test content and images removed
+
 ## Couple invitation link
 - [x] Inspect only the existing owner panel, public route, rendering and RSVP storage
 - [x] Add a linked public URL using the same invitation; record RSVP source without duplicating invitations

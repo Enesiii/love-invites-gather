@@ -159,6 +159,28 @@ export type Database = {
           },
         ]
       }
+      homepage_tutorial_sections: {
+        Row: {
+          content: NonNullable<Json>
+          enabled: boolean
+          id: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: NonNullable<Json>
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          content?: NonNullable<Json>
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
       invitation_number_counter: {
         Row: {
           id: boolean
