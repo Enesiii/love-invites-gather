@@ -5,6 +5,7 @@ import { z } from "zod";
 import { AdminWorkspace } from "@/components/AdminWorkspace";
 import { checkAdminAccess } from "@/lib/admin.functions";
 import { useSession } from "@/hooks/use-session";
+import { supabase } from "@/integrations/supabase/client";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -65,6 +66,46 @@ type PaymentOrder = Awaited<ReturnType<typeof listPaymentOrders>>["orders"][numb
 type PaymentStats = Awaited<ReturnType<typeof listPaymentOrders>>["stats"];
 type PaymentSettings = Awaited<ReturnType<typeof getPaymentSettingsAdmin>>;
 type ReminderStats = Awaited<ReturnType<typeof getReminderStats>>;
+
+// Lets the signed-in administrator set a password for their own account, so
+// they can also sign in with email and password instead of only Google.
+function AccountPassword({ email }: { email: string }) {
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (password.length < 8) return setError("Fjalëkalimi duhet të ketë së paku 8 shenja.");
+    if (password !== repeat) return setError("Fjalëkalimet nuk përputhen.");
+    setBusy(true);
+    setError(null);
+    const { error: failed } = await supabase.auth.updateUser({ password });
+    setBusy(false);
+    if (failed) return setError("Fjalëkalimi nuk u ruajt. Zgjidhni një fjalëkalim më të fortë ose hyni përsëri dhe provoni.");
+    setPassword("");
+    setRepeat("");
+    toast.success("Fjalëkalimi u ruajt.");
+  }
+  return (
+    <details className="mt-4 max-w-sm rounded-lg border border-border bg-card p-4">
+      <summary className="cursor-pointer text-sm font-medium">Fjalëkalimi i llogarisë</summary>
+      <form onSubmit={save} className="mt-3 space-y-3">
+        <p className="text-sm text-muted-foreground">Vendosni një fjalëkalim për {email}, që të hyni edhe me email dhe fjalëkalim.</p>
+        <div className="space-y-1">
+          <Label htmlFor="account-password">Fjalëkalimi i ri</Label>
+          <Input id="account-password" type="password" autoComplete="new-password" value={password} onChange={(e) => { setPassword(e.target.value); setError(null); }} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="account-password-repeat">Përsërit fjalëkalimin</Label>
+          <Input id="account-password-repeat" type="password" autoComplete="new-password" value={repeat} onChange={(e) => { setRepeat(e.target.value); setError(null); }} />
+        </div>
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        <Button type="submit" disabled={busy || !password || !repeat}>{busy ? "Duke ruajtur…" : "Ruaj fjalëkalimin"}</Button>
+      </form>
+    </details>
+  );
+}
 
 function invitationOf(o: PaymentOrder) {
   const inv = o.invitations as { category?: string; partner_one: string; partner_two: string; event_date: string } | null;
@@ -315,7 +356,7 @@ function AdminPage() {
         <form onSubmit={load} className="mt-8 max-w-sm space-y-3">
           <Label htmlFor="admin-key">Kodi i administrimit</Label>
           <Input id="admin-key" type="password" autoComplete="current-password" value={key} onChange={(e) => { setKey(e.target.value); setLoginError(null); }} />
-          <p className="text-sm text-muted-foreground">Llogaria juaj duhet të ketë rol administratori. Në konfigurimin e parë, kodi krijon rolin për këtë llogari.</p>
+          <p className="text-sm text-muted-foreground">Llogaria juaj duhet të ketë rol administratori.</p>
           {loginError && <p role="alert" className="text-sm text-destructive">{loginError}</p>}
           <Button type="submit" disabled={busy || !key.trim() || session === undefined}>{busy ? "Duke hyrë…" : "Hyr"}</Button>
         </form>
@@ -334,6 +375,7 @@ function AdminPage() {
             <Button variant="ghost" onClick={() => { setOrders(null); setKey(""); setLoginError(null); }}><LogOut className="h-4 w-4" />Dil</Button>
           </div>
           {loginError && <p role="alert" className="mt-3 text-sm text-destructive">{loginError}</p>}
+          <AccountPassword email={session?.user.email ?? ""} />
           {view === "invitations" && <AdminWorkspace credential={key.trim()} />}
           {view === "orders" && (
           <>
