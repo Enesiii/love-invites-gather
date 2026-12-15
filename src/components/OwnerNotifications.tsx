@@ -2,6 +2,7 @@ import { useDt } from "@/lib/dashboard-i18n";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Bell } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { VAPID_PUBLIC_KEY } from "@/lib/site-config";
 import { isOwnerPushOn, removeOwnerPush, saveOwnerPush } from "@/lib/owner-push.functions";
@@ -36,9 +37,20 @@ export function OwnerNotifications({ token }: { token: string }) {
     })().catch(() => setState("off"));
   }, [token, check]);
 
+  const status: Record<State, string> = {
+    loading: t("Duke kontrolluar…"),
+    on: t("Njoftimet janë aktive në këtë pajisje."),
+    off: t("Njoftimet janë joaktive."),
+    busy: t("Ju lutem prisni…"),
+    denied: t("Leja u refuzua. Lejoni njoftimet te cilësimet e shfletuesit."),
+    unsupported: t("Kjo pajisje nuk i mbështet njoftimet. Në iPhone: shtojeni faqen në Home Screen dhe hapeni nga aty."),
+    "new-tab": t("Hapeni panelin në një dritare të veçantë për të aktivizuar njoftimet."),
+    error: t("Njoftimet nuk u aktivizuan. Provoni përsëri."),
+  };
+
   async function enable() {
-    if (!supported()) return setState("unsupported");
-    if (window.top !== window.self) return setState("new-tab");
+    if (!supported()) { toast.info(status.unsupported); return setState("unsupported"); }
+    if (window.top !== window.self) { toast.info(status["new-tab"]); return setState("new-tab"); }
     setState("busy");
     try {
       const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
@@ -69,17 +81,6 @@ export function OwnerNotifications({ token }: { token: string }) {
     }
   }
 
-  const status: Record<State, string> = {
-    loading: t("Duke kontrolluar…"),
-    on: t("Njoftimet janë aktive në këtë pajisje."),
-    off: t("Njoftimet janë joaktive."),
-    busy: t("Ju lutem prisni…"),
-    denied: t("Leja u refuzua. Lejoni njoftimet te cilësimet e shfletuesit."),
-    unsupported: t("Kjo pajisje nuk i mbështet njoftimet. Në iPhone: shtojeni faqen në Home Screen dhe hapeni nga aty."),
-    "new-tab": t("Hapeni panelin në një dritare të veçantë për të aktivizuar njoftimet."),
-    error: t("Njoftimet nuk u aktivizuan. Provoni përsëri."),
-  };
-
   return (
     <section className="rounded-xl border border-border bg-card p-4 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -94,7 +95,7 @@ export function OwnerNotifications({ token }: { token: string }) {
         {state === "on" ? (
           <Button size="sm" variant="outline" onClick={disable}>{t("Çaktivizo njoftimet")}</Button>
         ) : (
-          <Button size="sm" onClick={enable} disabled={state === "busy" || state === "loading" || state === "unsupported"}>
+          <Button size="sm" onClick={enable} disabled={state === "busy"}>
             {t("Aktivizo njoftimet")}
           </Button>
         )}
