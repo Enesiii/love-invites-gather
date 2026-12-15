@@ -3,6 +3,8 @@ import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { useState } from "react";
 import { z } from "zod";
 import { AdminWorkspace } from "@/components/AdminWorkspace";
+import { claimInitialAdmin } from "@/lib/admin.functions";
+import { useSession } from "@/hooks/use-session";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -91,6 +93,8 @@ function DeleteRecordButton({ description, disabled, onDelete }: { description: 
 }
 
 function AdminPage() {
+  const session = useSession();
+  const claimAdmin = useServerFn(claimInitialAdmin);
   const list = useServerFn(listOrderRequests);
   const removeRequest = useServerFn(deleteAdminOrderRequest);
   const removePayment = useServerFn(deleteAdminPaymentOrder);
@@ -146,6 +150,8 @@ function AdminPage() {
     setBusy(true);
     setLoginError(null);
     try {
+      if (!session) throw new Error("Hyni fillimisht me llogarinë e administratorit.");
+      await claimAdmin({ data: { key: key.trim() } });
       const [orderRows, paymentData, settingsData, reminderData, kanaRows, synetiRows] = await Promise.all([
         list({ data: { key: key.trim() } }),
         listPayments({ data: { key: key.trim() } }),
@@ -299,12 +305,21 @@ function AdminPage() {
       <Link to="/" className="text-sm text-muted-foreground">← Kthehu</Link>
       <h1 className="mt-4 font-display text-4xl">Paneli i administratorit</h1>
       {!orders ? (
+        session === null ? (
+          <div className="mt-8 max-w-sm space-y-3 rounded-lg border border-border bg-card p-4">
+            <p className="text-sm">Paneli kërkon një llogari me rol administratori dhe kodin ekzistues të administrimit.</p>
+            <Button asChild><Link to="/hyr" search={{ admin: true }}>Hyr me llogarinë</Link></Button>
+            {loginError && <p role="alert" className="text-sm text-destructive">{loginError}</p>}
+          </div>
+        ) : (
         <form onSubmit={load} className="mt-8 max-w-sm space-y-3">
           <Label htmlFor="admin-key">Kodi i administrimit</Label>
           <Input id="admin-key" type="password" autoComplete="current-password" value={key} onChange={(e) => { setKey(e.target.value); setLoginError(null); }} />
+          <p className="text-sm text-muted-foreground">Llogaria juaj duhet të ketë rol administratori. Në konfigurimin e parë, kodi krijon rolin për këtë llogari.</p>
           {loginError && <p role="alert" className="text-sm text-destructive">{loginError}</p>}
-          <Button type="submit" disabled={busy || !key.trim()}>{busy ? "Duke hyrë…" : "Hyr"}</Button>
+          <Button type="submit" disabled={busy || !key.trim() || session === undefined}>{busy ? "Duke hyrë…" : "Hyr"}</Button>
         </form>
+        )
       ) : (
         <>
           <div className="mt-6 flex flex-wrap items-center gap-2">

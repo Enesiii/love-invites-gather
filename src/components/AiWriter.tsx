@@ -1,5 +1,7 @@
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Lang } from "@/lib/i18n";
 import { invitationTexts } from "@/lib/invitation-text";
+import { useSession } from "@/hooks/use-session";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Sparkles } from "lucide-react";
@@ -10,6 +12,12 @@ import { generateInvitationText, TONES } from "@/lib/ai-text.functions";
 
 type Tone = keyof typeof TONES;
 const TONE_LABELS: Record<Tone, string> = { classic: "Klasik", warm: "I ngrohtë", modern: "Modern", poetic: "Poetik" };
+const SIGN_IN_TEXT: Record<Lang, { message: string; action: string }> = {
+  sq: { message: "Hyni në llogari për të krijuar tekst me AI.", action: "Hyr në llogari" },
+  sr: { message: "Prijavite se na nalog da biste kreirali tekst pomoću AI.", action: "Prijavi se" },
+  tr: { message: "AI ile metin oluşturmak için hesabınıza giriş yapın.", action: "Giriş yap" },
+  en: { message: "Sign in to your account to create text with AI.", action: "Sign in" },
+};
 
 export function AiWriter({
   details,
@@ -20,6 +28,7 @@ export function AiWriter({
 }) {
   const { lang } = useI18n();
   const tx = invitationTexts[lang].ai;
+  const session = useSession();
   const generate = useServerFn(generateInvitationText);
   const [tone, setTone] = useState<Tone>("classic");
   const [extra, setExtra] = useState("");
@@ -64,9 +73,18 @@ export function AiWriter({
         onChange={(e) => setExtra(e.target.value)}
       />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <Button type="button" variant="outline" onClick={run} disabled={busy}>
-        <Sparkles className="h-4 w-4" /> {busy ? tx.busy : tx.create}
-      </Button>
+      {session === null ? (
+        <div className="space-y-2 rounded-md bg-muted p-3 text-sm">
+          <p>{SIGN_IN_TEXT[lang].message}</p>
+          <Button type="button" variant="outline" size="sm" asChild>
+            <Link to="/hyr">{SIGN_IN_TEXT[lang].action}</Link>
+          </Button>
+        </div>
+      ) : (
+        <Button type="button" variant="outline" onClick={run} disabled={busy || session === undefined}>
+          <Sparkles className="h-4 w-4" /> {busy ? tx.busy : tx.create}
+        </Button>
+      )}
     </div>
   );
 }

@@ -747,6 +747,25 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -818,9 +837,20 @@ export type Database = {
         }
         Returns: Json
       }
+      claim_initial_admin: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       delete_admin_payment_order: { Args: { p_id: string }; Returns: boolean }
       delete_admin_reminder_subscription: {
         Args: { p_notification_id: string }
+        Returns: boolean
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
         Returns: boolean
       }
       invitation_canonical_path: {
@@ -837,7 +867,7 @@ export type Database = {
       next_order_number: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -964,6 +994,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin"],
+    },
   },
 } as const

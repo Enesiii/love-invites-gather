@@ -1,9 +1,13 @@
 import { setResponseHeader } from "@tanstack/react-start/server";
 
-export async function authorizedAdmin(key: string) {
+export function verifyAdminKey(key: string) {
   const expected = process.env["ADMIN_KEY"]?.trim();
   if (!expected || expected.length < 8 || expected !== key.trim()) throw new Error("Kodi i administrimit nuk është i saktë.");
   setResponseHeader("Cache-Control", "no-store");
+}
+
+export async function authorizedAdmin(key: string) {
+  verifyAdminKey(key);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin;
 }

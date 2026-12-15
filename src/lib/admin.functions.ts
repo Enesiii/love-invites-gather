@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAdminRole } from "@/lib/admin-auth";
 import {
   adminKeySchema,
   adminIdSchema,
@@ -11,6 +13,20 @@ import {
 } from "@/lib/admin-validation";
 import { ALL_THEME_IDS, COVER_MAX_BYTES, sniffImageType } from "@/lib/themes";
 import { packageForTheme } from "@/lib/payment-shared";
+
+// One-time setup: the first signed-in holder of the existing admin key becomes
+// the initial administrator. Later administrators must be assigned in Cloud.
+export const claimInitialAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => adminKeySchema.parse(input))
+  .handler(async ({ data, context }) => {
+    const { verifyAdminKey } = await import("@/lib/admin.server");
+    verifyAdminKey(data.key);
+    const result = await context.supabase.rpc("claim_initial_admin");
+    if (result.error || result.data !== true)
+      throw new Error("Kjo llogari nuk ka rol administratori.");
+    return { ok: true };
+  });
 
 export const getAdminWorkspace = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
@@ -90,6 +106,7 @@ export const getAdminWorkspace = createServerFn({ method: "POST" })
   });
 
 export const getAdminInvitationDetail = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => adminIdSchema.parse(input))
   .handler(async ({ data }) => {
     const { authorizedAdmin } = await import("@/lib/admin.server");
@@ -192,6 +209,7 @@ export const saveAdminInvitation = createServerFn({ method: "POST" })
   });
 
 export const archiveAdminInvitations = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => adminBulkSchema.extend({ restore: z.boolean() }).parse(input))
   .handler(async ({ data }) => {
     const { authorizedAdmin } = await import("@/lib/admin.server");
@@ -239,6 +257,7 @@ export const setAdminNextNumber = createServerFn({ method: "POST" })
   });
 
 export const getAdminAudit = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) =>
     adminKeySchema
       .extend({
@@ -366,6 +385,7 @@ export const removeAdminMedia = createServerFn({ method: "POST" })
   });
 
 export const getAdminDeletionImpact = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => adminBulkSchema.parse(input))
   .handler(async ({ data }) => {
     const { authorizedAdmin } = await import("@/lib/admin.server");

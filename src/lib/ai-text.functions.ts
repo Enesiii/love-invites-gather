@@ -1,4 +1,5 @@
 import { invitationLanguageSchema } from "@/lib/invitation-language";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -16,6 +17,7 @@ const schema = z.object({
 });
 
 export const generateInvitationText = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => schema.parse(input))
   .handler(async ({ data }) => {
     const { writeText } = await import("./ai-text.server");

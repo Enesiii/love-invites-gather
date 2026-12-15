@@ -14,9 +14,12 @@ const CLAIM_KEY = "ftesa-claim-token";
 const uuid = /^[0-9a-f-]{36}$/i;
 
 export const Route = createFileRoute("/hyr")({
-  validateSearch: (s: Record<string, unknown>): { ruaj?: string } => {
+  validateSearch: (s: Record<string, unknown>): { ruaj?: string; admin?: boolean } => {
     const r = s["ruaj"];
-    return typeof r === "string" && uuid.test(r) ? { ruaj: r } : {};
+    return {
+      ...(typeof r === "string" && uuid.test(r) ? { ruaj: r } : {}),
+      ...(s["admin"] === true || s["admin"] === "1" ? { admin: true } : {}),
+    };
   },
   head: () => ({
     meta: [
@@ -32,7 +35,7 @@ export const Route = createFileRoute("/hyr")({
 });
 
 function AuthPage() {
-  const { ruaj } = Route.useSearch();
+  const { ruaj, admin } = Route.useSearch();
   const session = useSession();
   const navigate = useNavigate();
   const claim = useServerFn(claimInvitation);
@@ -59,9 +62,9 @@ function AuthPage() {
           toast.error(e instanceof Error ? e.message : "Ftesa nuk u ruajt.");
         }
       }
-      navigate({ to: "/ngjarjet", replace: true });
+      navigate({ to: admin ? "/admin" : "/ngjarjet", replace: true });
     })();
-  }, [session, claim, navigate]);
+  }, [session, claim, navigate, admin]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -88,7 +91,7 @@ function AuthPage() {
 
   async function google() {
     const r = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: `${window.location.origin}/hyr`,
+      redirect_uri: `${window.location.origin}/hyr${admin ? "?admin=1" : ""}`,
     });
     if (r.error) toast.error("Hyrja me Google dështoi.");
   }

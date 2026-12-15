@@ -17,12 +17,20 @@ const db = vi.hoisted(() => ({
   rpc: vi.fn(),
 }));
 vi.mock("@tanstack/react-start", () => ({
-  createServerFn: () => ({
-    inputValidator: (validate: (i: unknown) => unknown) => ({
-      handler: (handler: (arg: { data: unknown }) => unknown) => (arg: { data: unknown }) =>
-        handler({ data: validate(arg.data) }),
-    }),
+  createMiddleware: () => ({
+    middleware: () => ({ server: (handler: unknown) => handler }),
+    server: (handler: unknown) => handler,
   }),
+  createServerFn: () => {
+    const chain = {
+      middleware: () => chain,
+      inputValidator: (validate: (i: unknown) => unknown) => ({
+        handler: (handler: (arg: { data: unknown }) => unknown) => (arg: { data: unknown }) =>
+          handler({ data: validate(arg.data) }),
+      }),
+    };
+    return chain;
+  },
 }));
 vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn() }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: db }));

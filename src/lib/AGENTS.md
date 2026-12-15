@@ -7,3 +7,4 @@
 
 - Couple links use the original canonical path with validated `?couple=1`; render the same InvitationCard, store `rsvps.source` on the original invitation_id, and domain-separate couple browser cookies/hashes. Why: one live content source and dashboard, independent RSVP identity without duplicate orders.
 - Customer dashboard UI translates via `dashboard-i18n.tsx` (keyed by Albanian text) using the invitation's saved language; Albanian outside `DashboardLanguage`. Why: no second language setting.
+- Paid invitation text generation requires `requireSupabaseAuth`; admin detail, archive, audit and deletion-impact functions also require `requireAdminRole` backed by `user_roles`, with `ADMIN_KEY` retained as a second check. `claimInitialAdmin` only bootstraps the first admin when none exists. Why: anonymous credit use and shared-key-only privileged access are blocked.
