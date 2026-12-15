@@ -63,3 +63,7 @@ Safe limitations: reserved numbers are never reused; confirmed financial history
 - [x] Update admin/customer links, QR, WhatsApp, confirmation emails, calendar and push links
 - [x] Run regression tests and read-only desktop/mobile public checks without live test orders
 - [ ] Live creation/edit-save/RSVP submission and email/push delivery checks — blocked by the owner’s no-live-test-orders rule and delivery prerequisites. In-memory tests cover category generation, name/date changes, number preservation, access gates, RSVP payloads and calendar URLs; read-only browser checks cover redirects, refresh, 404, admin/customer copy and open controls, actual QR decoding and WhatsApp destination.
+
+## SEO review
+- [x] Read current SEO findings and report them
+- [ ] Add a sitemap — waiting for the owner's answer
