@@ -47,6 +47,9 @@ function InviteContent({ inv, couple }: { inv: PublicInvitation; couple: boolean
   const [editing, setEditing] = useState(false);
   const [rsvpId, setRsvpId] = useState<{ id: string; proof: string } | null>(null);
   const [opened, setOpened] = useState(false);
+  // Main invitation: the answer just sent, and whether it may be changed afterwards.
+  const [sent, setSent] = useState<boolean | null>(null);
+  const [canUpdate, setCanUpdate] = useState(true);
   useEffect(() => {
     if (!opened || inv.closed_at) return;
     let current = true;
@@ -91,8 +94,11 @@ function InviteContent({ inv, couple }: { inv: PublicInvitation; couple: boolean
       });
       setEditing(false);
       // Setting off: guests may answer again, as before.
-      setBrowserStatus(res.oneTime === false ? "ready" : "recorded");
-      if (!res.oneTime) toast.success(receipt.title);
+      // Main invitation always shows the thank-you screen; the couple link keeps its behaviour.
+      const showReceipt = !couple || res.oneTime !== false;
+      setBrowserStatus(showReceipt ? "recorded" : "ready");
+      if (!couple) { setSent(attending); setCanUpdate(res.oneTime !== false); }
+      if (!res.oneTime && !showReceipt) toast.success(receipt.title);
       if (attending && !res.duplicate && res.rsvpId) setRsvpId({ id: res.rsvpId, proof: res.rsvpProof });
     } catch (err) {
       toast.error(guest.error);
@@ -120,7 +126,8 @@ function InviteContent({ inv, couple }: { inv: PublicInvitation; couple: boolean
               <div role="status" className="mt-4 space-y-2 text-center">
                 <h3 className="font-display text-2xl">{receipt.title}</h3>
                 <p className="text-muted-foreground">{receipt.description}</p>
-                <Button type="button" variant="outline" onClick={() => { setEditing(true); setRsvpId(null); setBrowserStatus("ready"); }}>{receipt.update}</Button>
+                {sent !== null && <p className="font-medium">{sent ? tx.yes : tx.no}</p>}
+                {canUpdate && <Button type="button" variant="outline" onClick={() => { setEditing(true); setRsvpId(null); setSent(null); setBrowserStatus("ready"); }}>{receipt.update}</Button>}
               </div>
               {rsvpId && (
               <RsvpConfirmation inv={inv} rsvpId={rsvpId.id} proof={rsvpId.proof} onClose={() => setRsvpId(null)} />

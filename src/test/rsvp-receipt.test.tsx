@@ -70,6 +70,32 @@ describe("RSVP receipt and preserved guest form", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByTestId("calendar-options")).toBeNull();
   });
+  it.each(["sq", "sr", "tr", "en"] as const)("main %s invitation with protection off: YES replaces the form with thanks, status and calendar; rapid clicks send once", async language => {
+    api.submit.mockResolvedValue({ ok: true, rsvpId: "reply-id", rsvpProof: "p", duplicate: false, updated: false, oneTime: false });
+    render(<I18nProvider><PublicInvitationPage inv={{ ...invitation, language }} /></I18nProvider>); open();
+    const tx = invitationTexts[language];
+    fireEvent.change(await screen.findByRole("textbox", { name: tx.guestName }), { target: { value: "Guest" } });
+    fireEvent.click(screen.getByRole("button", { name: tx.yes }));
+    const form = screen.getByRole("button", { name: tx.send }).closest("form")!;
+    fireEvent.submit(form); fireEvent.submit(form);
+    await screen.findByRole("heading", { name: rsvpReceiptTexts[language].title });
+    expect(api.submit).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText(tx.yes, { exact: true })).toBeVisible();
+    expect(screen.getByTestId("calendar-options")).toBeVisible();
+  });
+  it.each(["sq", "sr", "tr", "en"] as const)("main %s invitation with protection off: NO shows thanks and status without calendar", async language => {
+    api.submit.mockResolvedValue({ ok: true, rsvpId: "reply-id", rsvpProof: "p", duplicate: false, updated: false, oneTime: false });
+    render(<I18nProvider><PublicInvitationPage inv={{ ...invitation, language }} /></I18nProvider>); open();
+    const tx = invitationTexts[language];
+    fireEvent.change(await screen.findByRole("textbox", { name: tx.guestName }), { target: { value: "Guest" } });
+    fireEvent.click(screen.getByRole("button", { name: tx.no }));
+    fireEvent.click(screen.getByRole("button", { name: tx.send }));
+    await screen.findByRole("heading", { name: rsvpReceiptTexts[language].title });
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.getByText(tx.no, { exact: true })).toBeVisible();
+    expect(screen.queryByTestId("calendar-options")).toBeNull();
+  });
   it("does not expose an empty form while status is unknown and permits retry after a failed check", async () => {
     api.status.mockRejectedValueOnce(new Error("unavailable")).mockResolvedValueOnce({ recorded: true });
     render(<PublicInvitationPage inv={invitation} />); open();
