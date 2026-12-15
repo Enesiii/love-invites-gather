@@ -1,8 +1,12 @@
 import { setResponseHeader } from "@tanstack/react-start/server";
 
-export function verifyAdminKey(key: string) {
+export function adminKeyMatches(key: string) {
   const expected = process.env["ADMIN_KEY"]?.trim();
-  if (!expected || expected.length < 8 || expected !== key.trim()) throw new Error("Kodi i administrimit nuk është i saktë.");
+  return !!expected && expected.length >= 8 && expected === key.trim();
+}
+
+export function verifyAdminKey(key: string) {
+  if (!adminKeyMatches(key)) throw new Error("Kodi i administrimit nuk është i saktë.");
   setResponseHeader("Cache-Control", "no-store");
 }
 

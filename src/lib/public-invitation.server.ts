@@ -1,9 +1,11 @@
 import { setResponseHeader } from "@tanstack/react-start/server";
+import { coverProxyUrl } from "@/lib/private-media";
 import { isPublicInvitation } from "@/lib/invitation-url";
 
 // The Data API is closed to visitors. Return only the guest-safe projection after all gates pass.
-export async function readPublicInvitation(identity: { id: string } | { number: string }) {
-  setResponseHeader("Cache-Control", "private, no-store");
+// Every gate (activation, order status, archive, pause, expiry) in one place,
+// so the page and the cover-photo route can never disagree.
+export async function publicInvitationRow(identity: { id: string } | { number: string }) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   let query = supabaseAdmin.from("invitations").select(
     "id, language, category, parents, music, maps_url, partner_one, partner_two, event_date, event_time, venue, address, message, theme, closed_at, cover_path, cover_pos_x, cover_pos_y, cover_zoom, public_number, canonical_path, activated_at, archived_at",
@@ -16,7 +18,14 @@ export async function readPublicInvitation(identity: { id: string } | { number: 
   if (order.error) throw new Error("Ftesa nuk u ngarkua. Provoni përsëri.");
   if (!isPublicInvitation(row, order.data?.status ?? null)) return null;
   if (!row.canonical_path || !row.public_number) throw new Error("Ftesa nuk u ngarkua. Provoni përsëri.");
+  return { ...row, canonical_path: row.canonical_path, public_number: row.public_number };
+}
+
+export async function readPublicInvitation(identity: { id: string } | { number: string }) {
+  setResponseHeader("Cache-Control", "private, no-store");
+  const row = await publicInvitationRow(identity);
+  if (!row) return null;
   const { cover_path, activated_at: _a, archived_at: _b, ...rest } = row;
-  const cover_url = cover_path ? (await supabaseAdmin.storage.from("event-photos").createSignedUrl(cover_path, 300)).data?.signedUrl ?? null : null;
+  const cover_url = cover_path ? coverProxyUrl("p", row.public_number, cover_path) : null;
   return { ...rest, canonical_path: row.canonical_path, public_number: row.public_number, cover_url, gallery: [] as string[] };
 }

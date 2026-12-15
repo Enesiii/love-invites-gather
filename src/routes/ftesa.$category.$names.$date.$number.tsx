@@ -2,7 +2,7 @@ import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { getCanonicalInvitation } from "@/lib/invitations.functions";
 import { invitationLanguage } from "@/lib/invitation-language";
 import { invitationTexts } from "@/lib/invitation-text";
-import { invitationUrl, publicInvitationParams } from "@/lib/invitation-url";
+import { INVITATION_ORIGIN, invitationUrl, publicInvitationParams } from "@/lib/invitation-url";
 import { PublicInvitationPage } from "@/components/PublicInvitationPage";
 import { PublicInvitationError, PublicInvitationNotFound } from "@/components/PublicInvitationStates";
 import { coupleInvitationUrl } from "@/lib/couple-invitation";
@@ -30,7 +30,7 @@ export const Route = createFileRoute("/ftesa/$category/$names/$date/$number")({
         { property: "og:title", content: title }, { property: "og:description", content: description },
         { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
         ...(inv ? [{ property: "og:url", content: inv.couple ? coupleInvitationUrl(inv.canonical_path) : invitationUrl(inv.canonical_path) }] : [{ name: "robots", content: "noindex" }]),
-        ...(inv?.cover_url ? [{ property: "og:image", content: inv.cover_url }, { name: "twitter:image", content: inv.cover_url }] : []),
+        ...(inv?.cover_url ? [{ property: "og:image", content: `${INVITATION_ORIGIN}${inv.cover_url}` }, { name: "twitter:image", content: `${INVITATION_ORIGIN}${inv.cover_url}` }] : []),
       ],
       links: inv ? [{ rel: "canonical", href: inv.couple ? coupleInvitationUrl(inv.canonical_path) : invitationUrl(inv.canonical_path) }] : [],
     };

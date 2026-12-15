@@ -1,6 +1,7 @@
 import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { invitationUrl, buildInvitationPath } from "@/lib/invitation-url";
 import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -680,6 +681,37 @@ function AuditPanel({ credential }: { credential: string }) {
     </div>
   );
 }
+// Private files are fetched with the admin's own session on every view, so
+// nothing outlives a removed role the way a shareable link would.
+async function adminFile(credential: string, invitation: string, file: string) {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) return null;
+  const res = await fetch(`/api/admin-media?invitation=${invitation}&file=${file}`, {
+    headers: { Authorization: `Bearer ${token}`, "x-admin-key": credential },
+  });
+  return res.ok ? URL.createObjectURL(await res.blob()) : null;
+}
+function AdminVideo({ credential, invitation, id }: { credential: string; invitation: string; id: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  if (url) return <video className="w-full" controls src={url} />;
+  return (
+    <Button
+      size="sm"
+      variant="outline"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        setUrl(await adminFile(credential, invitation, id));
+        setBusy(false);
+      }}
+    >
+      {busy ? "Duke ngarkuar…" : "Shfaq videon"}
+    </Button>
+  );
+}
 function InvitationEditor({
   credential,
   id,
@@ -692,7 +724,19 @@ function InvitationEditor({
   const load = useServerFn(getAdminInvitationDetail);
   const query = useQuery({
     queryKey: ["admin-detail", id],
-    queryFn: () => load({ data: { key: credential, id } }),
+    queryFn: async () => {
+      const detail = await load({ data: { key: credential, id } });
+      const [cover_url, media] = await Promise.all([
+        detail.invitation.cover_path ? adminFile(credential, id, "cover") : null,
+        Promise.all(
+          detail.media.map(async (p) => ({
+            ...p,
+            url: p.kind === "image" ? await adminFile(credential, id, p.id) : null,
+          })),
+        ),
+      ]);
+      return { ...detail, invitation: { ...detail.invitation, cover_url }, media };
+    },
     gcTime: 0,
     staleTime: 0,
   });
@@ -1227,10 +1271,11 @@ function GuestMediaPanel({ credential, detail }: { credential: string; detail: D
       <div className="grid gap-3 sm:grid-cols-3">
         {detail.media.map((p) => (
           <div key={p.id} className="min-w-0 rounded border p-3">
+            {p.kind === "video" && (
+              <AdminVideo credential={credential} invitation={detail.invitation.id} id={p.id} />
+            )}
             {p.url &&
-              (p.kind === "video" ? (
-                <video className="w-full" controls preload="none" src={p.url} />
-              ) : (
+              (p.kind === "video" ? null : (
                 <img
                   className="h-40 w-full object-contain"
                   src={p.url}

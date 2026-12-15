@@ -1,5 +1,6 @@
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminRole } from "@/lib/admin-auth";
 import { z } from "zod";
 import { ORDER_STATUSES, orderSchema } from "./order-validation";
 
@@ -39,6 +40,7 @@ function checkKey(key: string) {
 const keySchema = z.object({ key: z.string().min(1).max(200) });
 
 export const listAdminInvitations = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
@@ -67,6 +69,7 @@ export const listAdminInvitations = createServerFn({ method: "POST" })
 // Admin-only, permanent deletion. Children cascade (rsvps, event_photos,
 // payment_orders, payment_audit_log); storage objects are removed first.
 export const deleteAdminInvitation = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.extend({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
@@ -77,6 +80,7 @@ export const deleteAdminInvitation = createServerFn({ method: "POST" })
   });
 
 export const listOrderRequests = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
@@ -106,6 +110,7 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
   });
 
 export const deleteAdminOrderRequest = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.extend({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);

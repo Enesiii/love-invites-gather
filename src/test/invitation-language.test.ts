@@ -9,11 +9,16 @@ vi.mock("@/lib/rsvp-browser.server", () => ({
 }));
 vi.mock("@/lib/owner-push.server", () => ({ notifyOwnerOfRsvp: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({
-  createServerFn: () => ({
-    handler: (handler: () => unknown) => handler,
-    inputValidator: (validate: (input: unknown) => unknown) => ({ handler: (handler: (args: { data: unknown }) => unknown) => (args: { data: unknown }) => handler({ data: validate(args.data) }) }),
-  }),
+  createServerFn: () => {
+    const chain = {
+      middleware: () => chain,
+      handler: (handler: () => unknown) => handler,
+      inputValidator: (validate: (input: unknown) => unknown) => ({ handler: (handler: (args: { data: unknown }) => unknown) => (args: { data: unknown }) => handler({ data: validate(args.data) }) }),
+    };
+    return chain;
+  },
 }));
+vi.mock("@/lib/admin-auth", () => ({ requireAdminRole: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: db }));
 vi.mock("@/lib/admin.server", () => ({ assertTemplateAvailable: async () => {} }));
 vi.mock("@/lib/kanagjegji.server", () => ({ readKanaPackages: async () => [] }));

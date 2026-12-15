@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAdminRole } from "@/lib/admin-auth";
 import {
   adminKeySchema,
@@ -14,21 +13,19 @@ import {
 import { ALL_THEME_IDS, COVER_MAX_BYTES, sniffImageType } from "@/lib/themes";
 import { packageForTheme } from "@/lib/payment-shared";
 
-// One-time setup: the first signed-in holder of the existing admin key becomes
-// the initial administrator. Later administrators must be assigned in Cloud.
-export const claimInitialAdmin = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
+// Confirms the signed-in account holds the stored administrator role and
+// knows the admin code. Roles are assigned in the backend only.
+export const checkAdminAccess = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => adminKeySchema.parse(input))
-  .handler(async ({ data, context }) => {
+  .handler(async ({ data }) => {
     const { verifyAdminKey } = await import("@/lib/admin.server");
     verifyAdminKey(data.key);
-    const result = await context.supabase.rpc("claim_initial_admin");
-    if (result.error || result.data !== true)
-      throw new Error("Kjo llogari nuk ka rol administratori.");
     return { ok: true };
   });
 
 export const getAdminWorkspace = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) =>
     adminKeySchema
       .extend({
@@ -132,19 +129,15 @@ export const getAdminInvitationDetail = createServerFn({ method: "POST" })
     ]);
     if (inv.error || !inv.data || orders.error || guests.error || media.error)
       throw new Error("Ftesa nuk u ngarkua.");
-    const bucket = db.storage.from("event-photos");
-    const cover = inv.data.cover_path
-      ? await bucket.createSignedUrl(inv.data.cover_path, 1800)
-      : null;
-    const photos = await Promise.all(
-      (media.data ?? []).map(async (p) => ({
-        ...p,
-        url: (await bucket.createSignedUrl(p.path, 1800)).data?.signedUrl ?? null,
-        kind: /\.(mp4|webm|mov)$/i.test(p.path) ? ("video" as const) : ("image" as const),
-      })),
-    );
+    // Private files are never handed out as links: the browser fetches each
+    // one through /api/admin-media, which re-checks the role on every request.
+    const photos = (media.data ?? []).map((p) => ({
+      ...p,
+      url: null as string | null,
+      kind: /\.(mp4|webm|mov)$/i.test(p.path) ? ("video" as const) : ("image" as const),
+    }));
     return {
-      invitation: { ...inv.data, cover_url: cover?.data?.signedUrl ?? null },
+      invitation: { ...inv.data, cover_url: null as string | null },
       orders: orders.data ?? [],
       guests: guests.data ?? [],
       media: photos,
@@ -153,6 +146,7 @@ export const getAdminInvitationDetail = createServerFn({ method: "POST" })
   });
 
 export const saveAdminInvitation = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => adminEditSchema.parse(input))
   .handler(async ({ data }) => {
     const { authorizedAdmin } = await import("@/lib/admin.server");
@@ -224,6 +218,7 @@ export const archiveAdminInvitations = createServerFn({ method: "POST" })
   });
 
 export const deleteAdminTestInvitations = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) =>
     adminBulkSchema.extend({ confirmation: z.literal("DELETE INVITATIONS") }).parse(input),
   )
@@ -282,6 +277,7 @@ export const getAdminAudit = createServerFn({ method: "POST" })
   });
 
 export const setAdminTemplate = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) =>
     adminKeySchema.extend({ theme: z.enum(ALL_THEME_IDS), active: z.boolean() }).parse(input),
   )
@@ -297,6 +293,7 @@ export const setAdminTemplate = createServerFn({ method: "POST" })
   });
 
 export const retryAdminFileCleanup = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => adminKeySchema.parse(input))
   .handler(async ({ data }) => {
     const { authorizedAdmin } = await import("@/lib/admin.server");
@@ -336,6 +333,7 @@ export const retryAdminFileCleanup = createServerFn({ method: "POST" })
   });
 
 export const saveAdminGuest = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) =>
     adminIdSchema
       .extend({
@@ -368,6 +366,7 @@ export const saveAdminGuest = createServerFn({ method: "POST" })
   });
 
 export const removeAdminMedia = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) =>
     adminIdSchema
       .extend({ mediaId: z.string().uuid(), confirmation: z.literal("DELETE MEDIA") })

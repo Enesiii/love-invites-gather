@@ -3,8 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn(), delete: vi.fn(), eq: vi.fn(), select: vi.fn(), maybeSingle: vi.fn() }));
 vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({
-  createServerFn: () => ({ inputValidator: (validate: (input: unknown) => unknown) => ({ handler: (handler: (args: { data: unknown }) => unknown) => (args: { data: unknown }) => handler({ data: validate(args.data) }) }) }),
+  createServerFn: () => {
+    const chain = {
+      middleware: () => chain,
+      inputValidator: (validate: (input: unknown) => unknown) => ({ handler: (handler: (args: { data: unknown }) => unknown) => (args: { data: unknown }) => handler({ data: validate(args.data) }) }),
+    };
+    return chain;
+  },
 }));
+vi.mock("@/lib/admin-auth", () => ({ requireAdminRole: {} }));
 vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: db }));
 
 import { deleteAdminOrderRequest } from "@/lib/orders.functions";

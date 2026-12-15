@@ -5,6 +5,8 @@ import { invitationLanguageSchema } from "@/lib/invitation-language";
 import { ALL_THEME_IDS, COVER_MAX_BYTES, THEME_IDS, isKanagjegjiTheme, isSynetiTheme, sniffImageType } from "@/lib/themes";
 import { KANAGJEGJI_UPLOAD_LIMITS, kanaPackageOf } from "@/lib/kanagjegji";
 import { savedMapsHref } from "@/lib/invitation-location";
+import { packageForTheme } from "@/lib/payment-shared";
+import { coverProxyUrl } from "@/lib/private-media";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
@@ -172,9 +174,7 @@ export const getManageData = createServerFn({ method: "GET" })
       .maybeSingle();
     // Paneli i mysafirëve çkyçet vetëm pasi pagesa të konfirmohet.
     if (!inv || !inv.activated_at) return null;
-    const cover_url = inv.cover_path
-      ? (await supabaseAdmin.storage.from("event-photos").createSignedUrl(inv.cover_path, 300)).data?.signedUrl ?? null
-      : null;
+    const cover_url = inv.cover_path ? coverProxyUrl("m", data.token, inv.cover_path) : null;
     const { data: rsvps } = await supabaseAdmin
       .from("rsvps")
       .select("id, invitation_id, source, guest_name, attending, guest_count, note, created_at, approval")
@@ -214,22 +214,24 @@ const guestSchema = z.object({
   note: z.string().trim().max(300).optional().default(""),
 });
 
-async function invitationIdForToken(token: string) {
+// "paid": the action is allowed only once payment is confirmed (activated).
+// "any": the token alone is enough, as for cover-photo setup before payment.
+async function invitationIdForToken(token: string, access: "paid" | "any") {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data } = await supabaseAdmin
     .from("invitations")
-    .select("id")
+    .select("id, activated_at")
     .eq("manage_token", token)
     .is("archived_at", null)
     .maybeSingle();
-  if (!data) throw new Error("Paneli nuk u gjet.");
+  if (!data || (access === "paid" && !data.activated_at)) throw new Error("Paneli nuk u gjet.");
   return { supabaseAdmin, invitationId: data.id };
 }
 
 export const saveGuest = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => guestSchema.parse(input))
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "paid");
     const row = {
       guest_name: data.guest_name,
       attending: data.attending,
@@ -257,7 +259,7 @@ export const deleteGuest = createServerFn({ method: "POST" })
     z.object({ token: z.string().uuid(), id: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     const { error } = await supabaseAdmin
       .from("rsvps")
       .delete()
@@ -278,7 +280,7 @@ export const setApproval = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     const { error } = await supabaseAdmin
       .from("rsvps")
       .update({ approval: data.approval })
@@ -298,7 +300,7 @@ export const setExpectedGuests = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "paid");
     const { error } = await supabaseAdmin
       .from("invitations")
       .update({ expected_guests: data.expected_guests })
@@ -315,7 +317,7 @@ export const setInvitationClosed = createServerFn({ method: "POST" })
     z.object({ token: z.string().uuid(), closed: z.boolean() }).parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     const { error } = await supabaseAdmin
       .from("invitations")
       .update({ closed_at: data.closed ? new Date().toISOString() : null })
@@ -332,7 +334,7 @@ export const setRsvpOneTime = createServerFn({ method: "POST" })
     z.object({ token: z.string().uuid(), enabled: z.boolean() }).parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     const { error } = await supabaseAdmin.from("invitations")
       .update({ rsvp_one_time: data.enabled }).eq("id", invitationId);
     if (error) throw new Error("Cilësimi nuk u ruajt.");
@@ -351,7 +353,7 @@ const updateSchema = createSchema.omit({ language: true }).extend({
 export const updateInvitation = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => updateSchema.parse(input))
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     const { data: current } = await supabaseAdmin
       .from("invitations")
       .select("category, theme")
@@ -403,6 +405,16 @@ export const updateInvitation = createServerFn({ method: "POST" })
     // Dasma: rregullat e mëparshme pa ndryshim.
     if (!rest.partner_two) throw new Error("Shkruani emrin");
     if (!(THEME_IDS as readonly string[]).includes(rest.theme)) throw new Error("Stili nuk është i vlefshëm.");
+    // Dizajni mbetet brenda paketës së paguar: Premium vetëm me porosi Premium.
+    if (packageForTheme(rest.theme) === "premium") {
+      const { data: order } = await supabaseAdmin
+        .from("payment_orders")
+        .select("package")
+        .eq("invitation_id", invitationId)
+        .maybeSingle();
+      const paid = order?.package ?? packageForTheme(current?.theme ?? "");
+      if (paid !== "premium") throw new Error("Ky dizajn i përket paketës Premium.");
+    }
     const { error } = await supabaseAdmin
       .from("invitations")
       .update({ ...rest, address: rest.address || null, message: rest.message || null })
@@ -423,7 +435,7 @@ export const uploadPhoto = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     const bin = Uint8Array.from(atob(data.base64), (c) => c.charCodeAt(0));
     if (sniffImageType(bin) !== data.type) throw new Error("Lejohen vetëm foto JPEG, PNG ose WebP.");
     const ext = data.type.split("/")[1];
@@ -466,7 +478,7 @@ export const deletePhoto = createServerFn({ method: "POST" })
     z.object({ token: z.string().uuid(), id: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     const { data: row } = await supabaseAdmin
       .from("event_photos")
       .select("path")
@@ -497,7 +509,7 @@ export const uploadCover = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     let bin: Uint8Array;
     try {
       bin = Uint8Array.from(atob(data.base64), (c) => c.charCodeAt(0));
@@ -529,7 +541,7 @@ export const uploadCover = createServerFn({ method: "POST" })
 export const setCoverPosition = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => z.object({ token: z.string().uuid(), ...positionSchema }).parse(input))
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     const { error } = await supabaseAdmin
       .from("invitations")
       .update({ cover_pos_x: data.pos_x, cover_pos_y: data.pos_y, cover_zoom: data.zoom })
@@ -541,7 +553,7 @@ export const setCoverPosition = createServerFn({ method: "POST" })
 export const removeCover = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => tokenSchema.parse(input))
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     const { data: current } = await supabaseAdmin.from("invitations").select("cover_path").eq("id", invitationId).single();
     await supabaseAdmin.from("invitations").update({ cover_path: null }).eq("id", invitationId);
     if (current?.cover_path) await supabaseAdmin.storage.from("event-photos").remove([current.cover_path]);
@@ -554,7 +566,7 @@ export const setPhotoInGallery = createServerFn({ method: "POST" })
     z.object({ token: z.string().uuid(), id: z.string().uuid(), show: z.boolean() }).parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token);
+    const { supabaseAdmin, invitationId } = await invitationIdForToken(data.token, "any");
     const { error } = await supabaseAdmin
       .from("event_photos")
       .update({ show_in_gallery: data.show })

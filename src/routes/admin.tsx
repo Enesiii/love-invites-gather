@@ -3,7 +3,7 @@ import { PublicInvitationLink } from "@/components/PublicInvitationLink";
 import { useState } from "react";
 import { z } from "zod";
 import { AdminWorkspace } from "@/components/AdminWorkspace";
-import { claimInitialAdmin } from "@/lib/admin.functions";
+import { checkAdminAccess } from "@/lib/admin.functions";
 import { useSession } from "@/hooks/use-session";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -94,7 +94,7 @@ function DeleteRecordButton({ description, disabled, onDelete }: { description: 
 
 function AdminPage() {
   const session = useSession();
-  const claimAdmin = useServerFn(claimInitialAdmin);
+  const checkAccess = useServerFn(checkAdminAccess);
   const list = useServerFn(listOrderRequests);
   const removeRequest = useServerFn(deleteAdminOrderRequest);
   const removePayment = useServerFn(deleteAdminPaymentOrder);
@@ -151,7 +151,7 @@ function AdminPage() {
     setLoginError(null);
     try {
       if (!session) throw new Error("Hyni fillimisht me llogarinë e administratorit.");
-      await claimAdmin({ data: { key: key.trim() } });
+      await checkAccess({ data: { key: key.trim() } });
       const [orderRows, paymentData, settingsData, reminderData, kanaRows, synetiRows] = await Promise.all([
         list({ data: { key: key.trim() } }),
         listPayments({ data: { key: key.trim() } }),

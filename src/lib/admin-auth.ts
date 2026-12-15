@@ -4,11 +4,15 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 
 export async function assertAdminRole(supabase: SupabaseClient<Database>, userId: string) {
-  const { data, error } = await supabase.rpc("has_role", {
-    _user_id: userId,
-    _role: "admin",
-  });
-  if (error || data !== true) throw new Error("Kjo llogari nuk ka rol administratori.");
+  // Read through the caller's own session: row-level rules only expose the
+  // caller's own role rows, so nobody can look up another account's role.
+  const { data, error } = await supabase
+    .from("user_roles")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  if (error || data?.role !== "admin") throw new Error("Kjo llogari nuk ka rol administratori.");
 }
 
 // The shared admin key remains a second check in each handler. This middleware

@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as HyrRouteImport } from './routes/hyr'
 import { Route as KrijoRouteImport } from './routes/krijo'
 import { Route as NgjarjetRouteImport } from './routes/ngjarjet'
+import { Route as ApiAdminMediaRouteImport } from './routes/api/admin-media'
 import { Route as FtesaIdRouteImport } from './routes/ftesa.$id'
 import { Route as KanagjegjiIndexRouteImport } from './routes/kanagjegji.index'
 import { Route as KanagjegjiKrijoRouteImport } from './routes/kanagjegji.krijo'
@@ -27,6 +28,7 @@ import { Route as KanagjegjiPreviewTemplateRouteImport } from './routes/kanagjeg
 import { Route as SynetiPreviewTemplateRouteImport } from './routes/syneti.preview.$template'
 import { Route as ApiPublicJobsSendWeddingRemindersRouteImport } from './routes/api/public/jobs/send-wedding-reminders'
 import { Route as ApiPublicPanelManifestTokenRouteImport } from './routes/api/public/panel-manifest.$token'
+import { Route as ApiPublicCoverKindRefRouteImport } from './routes/api/public/cover.$kind.$ref'
 import { Route as FtesaCategoryNamesDateNumberRouteImport } from './routes/ftesa.$category.$names.$date.$number'
 
 const IndexRoute = IndexRouteImport.update({
@@ -52,6 +54,11 @@ const KrijoRoute = KrijoRouteImport.update({
 const NgjarjetRoute = NgjarjetRouteImport.update({
   id: '/ngjarjet',
   path: '/ngjarjet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminMediaRoute = ApiAdminMediaRouteImport.update({
+  id: '/api/admin-media',
+  path: '/api/admin-media',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FtesaIdRoute = FtesaIdRouteImport.update({
@@ -122,6 +129,11 @@ const ApiPublicPanelManifestTokenRoute =
     path: '/api/public/panel-manifest/$token',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicCoverKindRefRoute = ApiPublicCoverKindRefRouteImport.update({
+  id: '/api/public/cover/$kind/$ref',
+  path: '/api/public/cover/$kind/$ref',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const FtesaCategoryNamesDateNumberRoute =
   FtesaCategoryNamesDateNumberRouteImport.update({
     id: '/ftesa/$category/$names/$date/$number',
@@ -135,6 +147,7 @@ export interface FileRoutesByFullPath {
   '/hyr': typeof HyrRoute
   '/krijo': typeof KrijoRoute
   '/ngjarjet': typeof NgjarjetRoute
+  '/api/admin-media': typeof ApiAdminMediaRoute
   '/ftesa/$id': typeof FtesaIdRoute
   '/kanagjegji/krijo': typeof KanagjegjiKrijoRoute
   '/menaxho/$token': typeof MenaxhoTokenRoute
@@ -148,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/syneti/preview/$template': typeof SynetiPreviewTemplateRoute
   '/api/public/jobs/send-wedding-reminders': typeof ApiPublicJobsSendWeddingRemindersRoute
   '/api/public/panel-manifest/$token': typeof ApiPublicPanelManifestTokenRoute
+  '/api/public/cover/$kind/$ref': typeof ApiPublicCoverKindRefRoute
   '/ftesa/$category/$names/$date/$number': typeof FtesaCategoryNamesDateNumberRoute
 }
 export interface FileRoutesByTo {
@@ -156,6 +170,7 @@ export interface FileRoutesByTo {
   '/hyr': typeof HyrRoute
   '/krijo': typeof KrijoRoute
   '/ngjarjet': typeof NgjarjetRoute
+  '/api/admin-media': typeof ApiAdminMediaRoute
   '/ftesa/$id': typeof FtesaIdRoute
   '/kanagjegji/krijo': typeof KanagjegjiKrijoRoute
   '/menaxho/$token': typeof MenaxhoTokenRoute
@@ -169,6 +184,7 @@ export interface FileRoutesByTo {
   '/syneti/preview/$template': typeof SynetiPreviewTemplateRoute
   '/api/public/jobs/send-wedding-reminders': typeof ApiPublicJobsSendWeddingRemindersRoute
   '/api/public/panel-manifest/$token': typeof ApiPublicPanelManifestTokenRoute
+  '/api/public/cover/$kind/$ref': typeof ApiPublicCoverKindRefRoute
   '/ftesa/$category/$names/$date/$number': typeof FtesaCategoryNamesDateNumberRoute
 }
 export interface FileRoutesById {
@@ -178,6 +194,7 @@ export interface FileRoutesById {
   '/hyr': typeof HyrRoute
   '/krijo': typeof KrijoRoute
   '/ngjarjet': typeof NgjarjetRoute
+  '/api/admin-media': typeof ApiAdminMediaRoute
   '/ftesa/$id': typeof FtesaIdRoute
   '/kanagjegji/krijo': typeof KanagjegjiKrijoRoute
   '/menaxho/$token': typeof MenaxhoTokenRoute
@@ -191,6 +208,7 @@ export interface FileRoutesById {
   '/syneti/preview/$template': typeof SynetiPreviewTemplateRoute
   '/api/public/jobs/send-wedding-reminders': typeof ApiPublicJobsSendWeddingRemindersRoute
   '/api/public/panel-manifest/$token': typeof ApiPublicPanelManifestTokenRoute
+  '/api/public/cover/$kind/$ref': typeof ApiPublicCoverKindRefRoute
   '/ftesa/$category/$names/$date/$number': typeof FtesaCategoryNamesDateNumberRoute
 }
 export interface FileRouteTypes {
@@ -201,6 +219,7 @@ export interface FileRouteTypes {
     | '/hyr'
     | '/krijo'
     | '/ngjarjet'
+    | '/api/admin-media'
     | '/ftesa/$id'
     | '/kanagjegji/krijo'
     | '/menaxho/$token'
@@ -214,6 +233,7 @@ export interface FileRouteTypes {
     | '/syneti/preview/$template'
     | '/api/public/jobs/send-wedding-reminders'
     | '/api/public/panel-manifest/$token'
+    | '/api/public/cover/$kind/$ref'
     | '/ftesa/$category/$names/$date/$number'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -222,6 +242,7 @@ export interface FileRouteTypes {
     | '/hyr'
     | '/krijo'
     | '/ngjarjet'
+    | '/api/admin-media'
     | '/ftesa/$id'
     | '/kanagjegji/krijo'
     | '/menaxho/$token'
@@ -235,6 +256,7 @@ export interface FileRouteTypes {
     | '/syneti/preview/$template'
     | '/api/public/jobs/send-wedding-reminders'
     | '/api/public/panel-manifest/$token'
+    | '/api/public/cover/$kind/$ref'
     | '/ftesa/$category/$names/$date/$number'
   id:
     | '__root__'
@@ -243,6 +265,7 @@ export interface FileRouteTypes {
     | '/hyr'
     | '/krijo'
     | '/ngjarjet'
+    | '/api/admin-media'
     | '/ftesa/$id'
     | '/kanagjegji/krijo'
     | '/menaxho/$token'
@@ -256,6 +279,7 @@ export interface FileRouteTypes {
     | '/syneti/preview/$template'
     | '/api/public/jobs/send-wedding-reminders'
     | '/api/public/panel-manifest/$token'
+    | '/api/public/cover/$kind/$ref'
     | '/ftesa/$category/$names/$date/$number'
   fileRoutesById: FileRoutesById
 }
@@ -265,6 +289,7 @@ export interface RootRouteChildren {
   HyrRoute: typeof HyrRoute
   KrijoRoute: typeof KrijoRoute
   NgjarjetRoute: typeof NgjarjetRoute
+  ApiAdminMediaRoute: typeof ApiAdminMediaRoute
   FtesaIdRoute: typeof FtesaIdRoute
   KanagjegjiKrijoRoute: typeof KanagjegjiKrijoRoute
   MenaxhoTokenRoute: typeof MenaxhoTokenRoute
@@ -278,6 +303,7 @@ export interface RootRouteChildren {
   SynetiPreviewTemplateRoute: typeof SynetiPreviewTemplateRoute
   ApiPublicJobsSendWeddingRemindersRoute: typeof ApiPublicJobsSendWeddingRemindersRoute
   ApiPublicPanelManifestTokenRoute: typeof ApiPublicPanelManifestTokenRoute
+  ApiPublicCoverKindRefRoute: typeof ApiPublicCoverKindRefRoute
   FtesaCategoryNamesDateNumberRoute: typeof FtesaCategoryNamesDateNumberRoute
 }
 
@@ -316,6 +342,13 @@ declare module '@tanstack/react-router' {
       path: '/ngjarjet'
       fullPath: '/ngjarjet'
       preLoaderRoute: typeof NgjarjetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin-media': {
+      id: '/api/admin-media'
+      path: '/api/admin-media'
+      fullPath: '/api/admin-media'
+      preLoaderRoute: typeof ApiAdminMediaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ftesa/$id': {
@@ -409,6 +442,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPanelManifestTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cover/$kind/$ref': {
+      id: '/api/public/cover/$kind/$ref'
+      path: '/api/public/cover/$kind/$ref'
+      fullPath: '/api/public/cover/$kind/$ref'
+      preLoaderRoute: typeof ApiPublicCoverKindRefRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/ftesa/$category/$names/$date/$number': {
       id: '/ftesa/$category/$names/$date/$number'
       path: '/ftesa/$category/$names/$date/$number'
@@ -425,6 +465,7 @@ const rootRouteChildren: RootRouteChildren = {
   HyrRoute: HyrRoute,
   KrijoRoute: KrijoRoute,
   NgjarjetRoute: NgjarjetRoute,
+  ApiAdminMediaRoute: ApiAdminMediaRoute,
   FtesaIdRoute: FtesaIdRoute,
   KanagjegjiKrijoRoute: KanagjegjiKrijoRoute,
   MenaxhoTokenRoute: MenaxhoTokenRoute,
@@ -439,6 +480,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsSendWeddingRemindersRoute:
     ApiPublicJobsSendWeddingRemindersRoute,
   ApiPublicPanelManifestTokenRoute: ApiPublicPanelManifestTokenRoute,
+  ApiPublicCoverKindRefRoute: ApiPublicCoverKindRefRoute,
   FtesaCategoryNamesDateNumberRoute: FtesaCategoryNamesDateNumberRoute,
 }
 export const routeTree = rootRouteImport

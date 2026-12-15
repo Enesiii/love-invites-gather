@@ -1,12 +1,14 @@
 import { invitationUrl } from "@/lib/invitation-url";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminRole } from "@/lib/admin-auth";
 import { z } from "zod";
 import {
   amountForPackage,
   packageForTheme,
   type PaymentOrderStatus,
 } from "@/lib/payment-shared";
+import { coverProxyUrl } from "@/lib/private-media";
 import { WHATSAPP_NUMBER } from "@/lib/site-config";
 import { packageLabel } from "@/lib/payment-shared";
 
@@ -282,9 +284,7 @@ export const getPaymentPreview = createServerFn({ method: "GET" })
       .maybeSingle();
     if (!row) return null;
     const { cover_path, ...rest } = row;
-    const cover_url = cover_path
-      ? (await supabase.storage.from("event-photos").createSignedUrl(cover_path, 300)).data?.signedUrl ?? null
-      : null;
+    const cover_url = cover_path ? coverProxyUrl("o", data.token, cover_path) : null;
     return { ...rest, cover_url, gallery: [] as string[] };
   });
 
@@ -375,6 +375,7 @@ export const confirmPayment = createServerFn({ method: "POST" })
   });
 
 export const setPaymentOrderStatus = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) =>
     keySchema.extend({ id: z.string().uuid(), action: z.enum(["cancel", "reactivate"]) }).parse(input),
   )
@@ -390,6 +391,7 @@ export const setPaymentOrderStatus = createServerFn({ method: "POST" })
   });
 
 export const resendPaymentEmail = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.extend({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
