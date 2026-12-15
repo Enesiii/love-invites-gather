@@ -11,6 +11,7 @@ import { useSession } from "@/hooks/use-session";
 import { formatDate } from "@/lib/format-date";
 
 export const Route = createFileRoute("/ngjarjet")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Ngjarjet e mia — Ftesa Jonë" },

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // Private invitation files for the admin editor. Access is re-checked on every
 // request (admin code + signed-in account with the stored admin role).
 export const Route = createFileRoute("/api/admin-media")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ request }) => {

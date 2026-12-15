@@ -12,6 +12,7 @@ import { formatDate } from "@/lib/format-date";
 import { Check, Copy, MessageCircle } from "lucide-react";
 
 export const Route = createFileRoute("/pagesa/$token")({
+  staticData: { sitemap: false },
   head: () => ({
     meta: [
       { title: "Përfundo pagesën — Ftesa Jonë" },

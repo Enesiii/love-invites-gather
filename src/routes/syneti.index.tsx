@@ -14,6 +14,7 @@ const TITLE = "Ftesa Digjitale për Syneti | Ftesa Jone";
 const DESC = "Krijoni ftesa digjitale elegante për festën e Synetisë. Zgjidhni dizajnin tuaj të preferuar, personalizoni ftesën me emrin e djalit dhe dërgojeni online te mysafirët tuaj.";
 
 export const Route = createFileRoute("/syneti/")({
+  staticData: { sitemap: true },
   loader: async () => {
     try {
       return await getSynetiPackages();

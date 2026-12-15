@@ -4,6 +4,7 @@ import { PublicInvitationError, PublicInvitationNotFound } from "@/components/Pu
 
 // Keep legacy album links without exposing removed uploads or duplicate pages.
 export const Route = createFileRoute("/ftesa_/$id/foto")({
+  staticData: { sitemap: false },
   loader: async ({ params }) => {
     if (!/^[0-9a-f-]{36}$/i.test(params.id)) throw notFound();
     const inv = await getInvitation({ data: { id: params.id } });

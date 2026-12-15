@@ -12,6 +12,7 @@ import { isKanaTemplateSlug, kanaSampleInvitation } from "@/lib/kanagjegji";
 import { useKanaText } from "@/lib/kanagjegji-i18n";
 
 export const Route = createFileRoute("/kanagjegji/preview/$template")({
+  staticData: { sitemap: false },
   loader: ({ params }) => {
     if (!isKanaTemplateSlug(params.template)) throw notFound();
     return { template: params.template };

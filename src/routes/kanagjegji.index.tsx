@@ -14,6 +14,7 @@ const TITLE = "Ftesa Kanagjegji — ftesa dixhitale luksoze në të kuqe dhe ar 
 const DESC = "Krijoni ftesë dixhitale për natën e kanagjegjit: zarf që hapet, muzikë, RSVP online dhe Google Maps. Klasike €10, Premium me foto €15.";
 
 export const Route = createFileRoute("/kanagjegji/")({
+  staticData: { sitemap: true },
   loader: async () => {
     try {
       return await getKanaPackages();

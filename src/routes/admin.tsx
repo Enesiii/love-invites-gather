@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/admin")({
+  staticData: { sitemap: false },
   validateSearch: z.object({ panel: z.string().optional(), q: z.string().optional(), category: z.string().optional(), pkg: z.string().optional(), status: z.string().optional(), test: z.string().optional(), offset: z.number().optional() }),
   head: () => ({
     meta: [

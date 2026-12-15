@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 // Serves an invitation's cover photo only while the page that shows it is
 // still accessible; nothing is cacheable and no storage link is ever exposed.
 export const Route = createFileRoute("/api/public/cover/$kind/$ref")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async ({ params }) => {

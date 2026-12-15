@@ -23,6 +23,7 @@ import type { KanagjegjiThemeId } from "@/lib/themes";
 type Search = { template?: KanagjegjiThemeId; package?: "classic" | "premium" };
 
 export const Route = createFileRoute("/kanagjegji/krijo")({
+  staticData: { sitemap: true },
   validateSearch: (s: Record<string, unknown>): Search => {
     const out: Search = {};
     if (isKanaTemplateSlug(s["template"])) out.template = s["template"];

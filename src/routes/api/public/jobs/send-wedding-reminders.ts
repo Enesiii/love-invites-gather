@@ -5,6 +5,7 @@ import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 // Dërgon kujtesat e dasmës 10 dhe 3 ditë para eventit (zona Europe/Belgrade).
 // Idempotent: një rresht unik për abonim+kujtesë parandalon dërgimet e dyfishta.
 export const Route = createFileRoute("/api/public/jobs/send-wedding-reminders")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       POST: async ({ request }) => {

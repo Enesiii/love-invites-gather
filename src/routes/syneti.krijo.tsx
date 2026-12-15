@@ -23,6 +23,7 @@ import { SYNETI_THEMES, type SynetiThemeId } from "@/lib/themes";
 type Search = { template?: SynetiThemeId };
 
 export const Route = createFileRoute("/syneti/krijo")({
+  staticData: { sitemap: true },
   validateSearch: (s: Record<string, unknown>): Search => {
     const out: Search = {};
     if (isSynetiTemplateSlug(s["template"])) out.template = s["template"];

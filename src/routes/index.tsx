@@ -34,6 +34,7 @@ import stationery from "@/assets/home-stationery.webp";
 import heroBackground from "@/assets/golden-roses-hero.png.asset.json";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: "Ftesa Jonë — ftesa dixhitale elegante në Kosovë" },

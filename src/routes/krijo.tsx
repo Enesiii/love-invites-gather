@@ -22,6 +22,7 @@ import { PRICING } from "@/lib/site-config";
 import { Crown } from "lucide-react";
 
 export const Route = createFileRoute("/krijo")({
+  staticData: { sitemap: true },
   validateSearch: (search: Record<string, unknown>): { theme?: string } => {
     const theme = search["theme"];
     return isThemeId(theme) ? { theme } : {};

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 
 export const Route = createFileRoute("/api/public/panel-manifest/$token")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: ({ params }) => {

@@ -12,6 +12,7 @@ import { isSynetiTemplateSlug, synetiSampleInvitation } from "@/lib/syneti";
 import { useSynetiText } from "@/lib/syneti-i18n";
 
 export const Route = createFileRoute("/syneti/preview/$template")({
+  staticData: { sitemap: false },
   loader: ({ params }) => {
     if (!isSynetiTemplateSlug(params.template)) throw notFound();
     return { template: params.template };

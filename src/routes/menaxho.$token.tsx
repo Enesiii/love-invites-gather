@@ -61,6 +61,7 @@ import { InvitationQrPanel } from "@/components/InvitationQrPanel";
 import { isPremiumTheme, type ThemeId } from "@/lib/themes";
 
 export const Route = createFileRoute("/menaxho/$token")({
+  staticData: { sitemap: false },
   loader: async ({ params }) => {
     const d = await getManageData({ data: { token: params.token } });
     if (!d) throw notFound();

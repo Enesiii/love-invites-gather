@@ -14,6 +14,7 @@ const CLAIM_KEY = "ftesa-claim-token";
 const uuid = /^[0-9a-f-]{36}$/i;
 
 export const Route = createFileRoute("/hyr")({
+  staticData: { sitemap: false },
   validateSearch: (s: Record<string, unknown>): { ruaj?: string; admin?: boolean } => {
     const r = s["ruaj"];
     return {

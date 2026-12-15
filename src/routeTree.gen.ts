@@ -14,6 +14,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as HyrRouteImport } from './routes/hyr'
 import { Route as KrijoRouteImport } from './routes/krijo'
 import { Route as NgjarjetRouteImport } from './routes/ngjarjet'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as ApiAdminMediaRouteImport } from './routes/api/admin-media'
 import { Route as FtesaIdRouteImport } from './routes/ftesa.$id'
 import { Route as KanagjegjiIndexRouteImport } from './routes/kanagjegji.index'
@@ -54,6 +55,11 @@ const KrijoRoute = KrijoRouteImport.update({
 const NgjarjetRoute = NgjarjetRouteImport.update({
   id: '/ngjarjet',
   path: '/ngjarjet',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAdminMediaRoute = ApiAdminMediaRouteImport.update({
@@ -147,6 +153,7 @@ export interface FileRoutesByFullPath {
   '/hyr': typeof HyrRoute
   '/krijo': typeof KrijoRoute
   '/ngjarjet': typeof NgjarjetRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/admin-media': typeof ApiAdminMediaRoute
   '/ftesa/$id': typeof FtesaIdRoute
   '/kanagjegji/krijo': typeof KanagjegjiKrijoRoute
@@ -170,6 +177,7 @@ export interface FileRoutesByTo {
   '/hyr': typeof HyrRoute
   '/krijo': typeof KrijoRoute
   '/ngjarjet': typeof NgjarjetRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/admin-media': typeof ApiAdminMediaRoute
   '/ftesa/$id': typeof FtesaIdRoute
   '/kanagjegji/krijo': typeof KanagjegjiKrijoRoute
@@ -194,6 +202,7 @@ export interface FileRoutesById {
   '/hyr': typeof HyrRoute
   '/krijo': typeof KrijoRoute
   '/ngjarjet': typeof NgjarjetRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/admin-media': typeof ApiAdminMediaRoute
   '/ftesa/$id': typeof FtesaIdRoute
   '/kanagjegji/krijo': typeof KanagjegjiKrijoRoute
@@ -219,6 +228,7 @@ export interface FileRouteTypes {
     | '/hyr'
     | '/krijo'
     | '/ngjarjet'
+    | '/sitemap.xml'
     | '/api/admin-media'
     | '/ftesa/$id'
     | '/kanagjegji/krijo'
@@ -242,6 +252,7 @@ export interface FileRouteTypes {
     | '/hyr'
     | '/krijo'
     | '/ngjarjet'
+    | '/sitemap.xml'
     | '/api/admin-media'
     | '/ftesa/$id'
     | '/kanagjegji/krijo'
@@ -265,6 +276,7 @@ export interface FileRouteTypes {
     | '/hyr'
     | '/krijo'
     | '/ngjarjet'
+    | '/sitemap.xml'
     | '/api/admin-media'
     | '/ftesa/$id'
     | '/kanagjegji/krijo'
@@ -289,6 +301,7 @@ export interface RootRouteChildren {
   HyrRoute: typeof HyrRoute
   KrijoRoute: typeof KrijoRoute
   NgjarjetRoute: typeof NgjarjetRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAdminMediaRoute: typeof ApiAdminMediaRoute
   FtesaIdRoute: typeof FtesaIdRoute
   KanagjegjiKrijoRoute: typeof KanagjegjiKrijoRoute
@@ -342,6 +355,13 @@ declare module '@tanstack/react-router' {
       path: '/ngjarjet'
       fullPath: '/ngjarjet'
       preLoaderRoute: typeof NgjarjetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/admin-media': {
@@ -465,6 +485,7 @@ const rootRouteChildren: RootRouteChildren = {
   HyrRoute: HyrRoute,
   KrijoRoute: KrijoRoute,
   NgjarjetRoute: NgjarjetRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAdminMediaRoute: ApiAdminMediaRoute,
   FtesaIdRoute: FtesaIdRoute,
   KanagjegjiKrijoRoute: KanagjegjiKrijoRoute,

@@ -66,4 +66,4 @@ Safe limitations: reserved numbers are never reused; confirmed financial history
 
 ## SEO review
 - [x] Read current SEO findings and report them
-- [ ] Add a sitemap — waiting for the owner's answer
+- [x] Sitemap at /sitemap.xml lists the six public pages; referenced from robots.txt

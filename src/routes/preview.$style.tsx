@@ -12,6 +12,7 @@ import { WhatsAppContact } from "@/components/WhatsAppContact";
 import { findInvitationStyle, previewInvitation } from "@/lib/invitation-collection";
 
 export const Route = createFileRoute("/preview/$style")({
+  staticData: { sitemap: false },
   loader: ({ params }) => {
     const style = findInvitationStyle(params.style);
     if (!style) throw notFound();

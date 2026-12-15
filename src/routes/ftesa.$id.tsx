@@ -4,6 +4,7 @@ import { PublicInvitationError, PublicInvitationNotFound } from "@/components/Pu
 
 // Previously shared UUID links never render duplicate guest pages.
 export const Route = createFileRoute("/ftesa/$id")({
+  staticData: { sitemap: false },
   loader: async ({ params }) => {
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.id)) throw notFound();
     const inv = await getInvitation({ data: { id: params.id } });

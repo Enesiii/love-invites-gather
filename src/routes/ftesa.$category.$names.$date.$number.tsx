@@ -8,6 +8,7 @@ import { PublicInvitationError, PublicInvitationNotFound } from "@/components/Pu
 import { coupleInvitationUrl } from "@/lib/couple-invitation";
 
 export const Route = createFileRoute("/ftesa/$category/$names/$date/$number")({
+  staticData: { sitemap: false },
   validateSearch: (search: Record<string, unknown>): { couple?: string } => search["couple"] === "1" || search["couple"] === 1 ? { couple: "1" } : {},
   loaderDeps: ({ search }) => ({ couple: search.couple === "1" }),
   loader: async ({ params, deps }) => {
