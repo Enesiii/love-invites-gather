@@ -39,7 +39,9 @@ function AuthPage() {
   const session = useSession();
   const navigate = useNavigate();
   const claim = useServerFn(claimInvitation);
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [chosenMode, setMode] = useState<"in" | "up">("in");
+  // The administrator entrance only signs in; it never creates accounts.
+  const mode = admin ? "in" : chosenMode;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -104,10 +106,12 @@ function AuthPage() {
             Ftesa Jonë
           </Link>
           <h1 className="mt-3 font-display text-3xl">
-            {mode === "in" ? "Hyr në llogari" : "Krijo llogari"}
+            {admin ? "Hyrje për administratorin" : mode === "in" ? "Hyr në llogari" : "Krijo llogari"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            {ruaj
+            {admin
+              ? "Vetëm për llogarinë ekzistuese të administratorit."
+              : ruaj
               ? "Hyni dhe ftesa juaj ruhet përgjithmonë në llogari."
               : "Të gjitha ftesat tuaja në një vend."}
           </p>
@@ -120,7 +124,7 @@ function AuthPage() {
         ) : (
           <>
             <Button variant="outline" className="w-full" onClick={google} type="button">
-              Vazhdo me Google
+              {admin ? "Hyr me Google" : "Vazhdo me Google"}
             </Button>
             <div className="flex items-center gap-3 text-xs text-muted-foreground">
               <span className="h-px flex-1 bg-border" /> ose <span className="h-px flex-1 bg-border" />
@@ -146,12 +150,12 @@ function AuthPage() {
                 {busy ? "Prisni…" : mode === "in" ? "Hyr" : "Krijo llogari"}
               </Button>
             </form>
-            <p className="text-center text-sm text-muted-foreground">
+            {!admin && <p className="text-center text-sm text-muted-foreground">
               {mode === "in" ? "Nuk keni llogari?" : "Keni llogari?"}{" "}
               <button type="button" className="text-primary underline" onClick={() => setMode(mode === "in" ? "up" : "in")}>
                 {mode === "in" ? "Regjistrohu" : "Hyr"}
               </button>
-            </p>
+            </p>}
           </>
         )}
       </div>

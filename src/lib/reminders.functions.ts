@@ -1,6 +1,7 @@
 import { adminReminderSchedule } from "@/lib/admin-reminder-schedule";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminRole } from "@/lib/admin-auth";
 import { z } from "zod";
 
 async function getAdmin() {
@@ -108,6 +109,7 @@ const keySchema = z.object({ key: z.string().min(1).max(200) });
 
 // Remove the subscription as well, so the daily sender cannot recreate a deleted reminder.
 export const deleteAdminReminder = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.extend({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
@@ -120,6 +122,7 @@ export const deleteAdminReminder = createServerFn({ method: "POST" })
 
 // Statistikat e "Wedding Reminders" për panelin e administratorit.
 export const getReminderStats = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
@@ -182,6 +185,7 @@ export const getReminderStats = createServerFn({ method: "POST" })
 
 // Aktivizo/çaktivizo njoftimet push (kalendarët mbeten gjithmonë aktivë).
 export const setPushEnabled = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.extend({ enabled: z.boolean() }).parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);

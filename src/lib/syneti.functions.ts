@@ -1,6 +1,7 @@
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { invitationLanguageSchema } from "@/lib/invitation-language";
 import { createServerFn } from "@tanstack/react-start";
+import { requireAdminRole } from "@/lib/admin-auth";
 import { z } from "zod";
 import { SYNETI_THEMES } from "@/lib/themes";
 import { SYNETI_MUSIC } from "@/lib/syneti";
@@ -82,6 +83,7 @@ export const createSynetiInvitation = createServerFn({ method: "POST" })
 // --- Administrimi i paketës Syneti (e ndarë nga çmimet e dasmës dhe Kanagjegjit) ---
 
 export const listSynetiPackagesAdmin = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => z.object({ key: z.string().min(1).max(200) }).parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
@@ -90,6 +92,7 @@ export const listSynetiPackagesAdmin = createServerFn({ method: "POST" })
   });
 
 export const saveSynetiPackage = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) =>
     z
       .object({

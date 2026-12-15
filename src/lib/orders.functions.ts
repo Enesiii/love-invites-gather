@@ -95,6 +95,7 @@ export const listOrderRequests = createServerFn({ method: "POST" })
   });
 
 export const updateOrderStatus = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) =>
     keySchema.extend({ id: z.string().uuid(), status: z.enum(ORDER_STATUSES) }).parse(input),
   )

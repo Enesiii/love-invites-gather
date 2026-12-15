@@ -83,6 +83,7 @@ export const createKanagjegjiInvitation = createServerFn({ method: "POST" })
 // --- Administrimi i paketave Kanagjegji (të ndara nga çmimet e dasmës) ---
 
 export const listKanaPackagesAdmin = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => z.object({ key: z.string().min(1).max(200) }).parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);

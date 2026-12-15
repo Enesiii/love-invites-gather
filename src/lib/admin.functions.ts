@@ -238,6 +238,7 @@ export const deleteAdminTestInvitations = createServerFn({ method: "POST" })
   });
 
 export const setAdminNextNumber = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => adminNumberSchema.parse(input))
   .handler(async ({ data }) => {
     const { authorizedAdmin } = await import("@/lib/admin.server");

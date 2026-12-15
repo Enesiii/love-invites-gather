@@ -291,6 +291,7 @@ export const getPaymentPreview = createServerFn({ method: "GET" })
 // --- Administrimi ---
 
 export const deleteAdminPaymentOrder = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.extend({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
@@ -302,6 +303,7 @@ export const deleteAdminPaymentOrder = createServerFn({ method: "POST" })
   });
 
 export const listPaymentOrders = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
@@ -331,6 +333,7 @@ export const listPaymentOrders = createServerFn({ method: "POST" })
   });
 
 export const confirmPayment = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.extend({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
@@ -425,6 +428,7 @@ export const resendPaymentEmail = createServerFn({ method: "POST" })
   });
 
 export const getPaymentSettingsAdmin = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => keySchema.parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
@@ -443,6 +447,7 @@ const settingsSchema = keySchema.extend({
 });
 
 export const savePaymentSettings = createServerFn({ method: "POST" })
+  .middleware([requireAdminRole])
   .inputValidator((input: unknown) => settingsSchema.parse(input))
   .handler(async ({ data }) => {
     checkKey(data.key);
