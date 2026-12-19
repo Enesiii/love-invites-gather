@@ -14,6 +14,7 @@ import { KanagjegjiInvitation } from "@/components/KanagjegjiInvitation";
 import { SynetiInvitation } from "@/components/SynetiInvitation";
 import botanical from "@/assets/wedding-botanical.png";
 import archFloral from "@/assets/arch-floral.webp";
+import goldFloral from "@/assets/gold-floral-background.webp.asset.json";
 
 export type InvitationView = {
   language?: string | null;
@@ -84,8 +85,12 @@ function InvitationDesign({ inv, showDirections }: { inv: InvitationView; showDi
   return (
     <div className={`theme-${inv.theme}`}>
       <div className="luxury-invitation rounded-sm border border-border bg-card p-3 shadow-[var(--shadow-soft)]">
-        <img src={botanical} alt="" width={1024} height={1024} className="invitation-botanical botanical-top" />
-        <img src={botanical} alt="" width={1024} height={1024} className="invitation-botanical botanical-bottom" />
+        {inv.theme === "gold" ? (
+          <img src={goldFloral.url} alt="" width={1024} height={1536} fetchPriority="high" className="invitation-gold-background" />
+        ) : <>
+          <img src={botanical} alt="" width={1024} height={1024} className="invitation-botanical botanical-top" />
+          <img src={botanical} alt="" width={1024} height={1024} className="invitation-botanical botanical-bottom" />
+        </>}
         <div className="invitation-inner border border-accent px-5 py-16 text-center text-card-foreground sm:px-12">
           <Heart className="mx-auto mb-5 h-5 w-5 text-accent" strokeWidth={1} />
           <p className="text-xs text-muted-foreground">
